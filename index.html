@@ -30,14 +30,9 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <button onclick="openBulk()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
-            Bulk Import
-          </button>
-          <button onclick="openAdd()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition">
-            + Add
-          </button>
-        </div>
+        <button onclick="openAdd()" class="shrink-0 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition">
+          + Add
+        </button>
       </div>
 
       <!-- Instant Check Input -->
@@ -67,13 +62,22 @@
     </div>
   </main>
 
-  <!-- Add / Edit Modal -->
+  <!-- Add / Edit Modal (Bulk Import Hidden Inside) -->
   <div id="addModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this)closeAdd()">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-3">
       <div class="flex items-center justify-between">
         <h2 id="addTitle" class="text-base font-bold text-white">Add Customer</h2>
         <button onclick="closeAdd()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
+
+      <!-- Hidden inside + Add -->
+      <div id="bulkInsideBox" class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-amber-200 font-semibold">Onek gula ekshathe add korbe?</span>
+        <button type="button" onclick="openBulkFromAdd()" class="shrink-0 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
+          Bulk Import
+        </button>
+      </div>
+
       <form onsubmit="saveEntry(event)" class="space-y-3">
         <input type="hidden" id="editPhoneKey" />
         <input id="fName" required placeholder="Name" class="w-full px-3 py-2 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white" />
@@ -234,8 +238,14 @@
       document.getElementById('fPhone').value = prefillPhone;
       document.getElementById('fAddr').value = '';
       document.getElementById('fStatus').value = 'REGULAR';
+      document.getElementById('bulkInsideBox').classList.remove('hidden');
       const m = document.getElementById('addModal');
       m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function openBulkFromAdd() {
+      closeAdd();
+      openBulk();
     }
 
     function editEntry(phoneKey) {
@@ -247,6 +257,7 @@
       document.getElementById('fPhone').value = c.phone;
       document.getElementById('fAddr').value = c.address;
       document.getElementById('fStatus').value = c.status;
+      document.getElementById('bulkInsideBox').classList.add('hidden');
       const m = document.getElementById('addModal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
