@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Utility — QR & Cash Counter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .no-select {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .note-input {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    #sidebarDrawer {
+      transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform;
+    }
+    #notesContainer {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+    .glow-cyan {
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.32);
+    }
+    .glow-pink {
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.32);
+    }
+    .glow-lime {
+      box-shadow: 0 0 10px rgba(132, 204, 22, 0.3);
+    }
+    .shutter-panel {
+      display: none;
+    }
+    .shutter-panel.open {
+      display: block;
+    }
+    #reader {
+      width: 100% !important;
+      height: 100% !important;
+      border: none !important;
+    }
+    #reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+    }
+    #reader__dashboard_section_csr,
+    #reader__dashboard_section_swaplink,
+    #reader img[alt="Info icon"],
+    #reader img[alt="Camera based scan"] {
+      display: none !important;
+    }
+    .scanner-cutout {
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+    }
+
+    @keyframes scanLaser {
+      0%, 100% { transform: translateY(-110px); opacity: 0.35; }
+      50% { transform: translateY(110px); opacity: 0.95; }
+    }
+    .scan-laser {
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+
+    @keyframes frameSuccessPop {
+      0% { transform: scale(1); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55), 0 0 0 rgba(74, 222, 128, 0); }
+      35% { transform: scale(1.06); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55), 0 0 36px rgba(74, 222, 128, 0.95); }
+      100% { transform: scale(1); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55), 0 0 0 rgba(74, 222, 128, 0); }
+    }
+    .frame-success-anim {
+      animation: frameSuccessPop 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes frameWarnShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .frame-warn-anim {
+      animation: frameWarnShake 0.42s ease-in-out;
+    }
+
+    @keyframes badgePop {
+      0% { opacity: 0; transform: scale(0.5) translateY(8px); }
+      55% { opacity: 1; transform: scale(1.08) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .badge-pop-anim {
+      animation: badgePop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#09091a] min-h-screen text-slate-100 antialiased overflow-x-hidden no-select">
+
+  <div id="sidebarOverlay" onclick="closeSidebar()"
+    class="hidden fixed inset-0 z-50 bg-black/70"></div>
+
+  <aside id="sidebarDrawer"
+    class="fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[82vw] bg-[#0f1029] border-r border-cyan-500/40 shadow-2xl -translate-x-full flex flex-col">
+    <div class="p-5 bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-500 text-white flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-extrabold tracking-wide drop-shadow">UTILITY HUB</h2>
+        <p class="text-[11px] text-cyan-100">QR &amp; Cash Counter</p>
+      </div>
+      <button onclick="closeSidebar()" type="button"
+        class="w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-lg leading-none">
+        &times;
+      </button>
+    </div>
+
+    <nav class="p-3 space-y-2 flex-1">
+      <button id="navQrBtn" onclick="switchApp('qr')" type="button"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-bold transition border">
+        <span class="w-9 h-9 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h3v3h-3v-3zm3-3h3v3h-3v-3zm0 6h3" />
+          </svg>
+        </span>
+        <div>
+          <div class="leading-tight">QR Batch Grid</div>
+          <div class="text-[11px] font-normal opacity-80">Scan &amp; generate</div>
+        </div>
+      </button>
+
+      <button id="navCashBtn" onclick="switchApp('cash')" type="button"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-bold transition border">
+        <span class="w-9 h-9 rounded-lg bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        </span>
+        <div>
+          <div class="leading-tight">Cash Counter</div>
+          <div class="text-[11px] font-normal opacity-80">BD Taka হিসাব</div>
+        </div>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-white/10 text-[11px] text-slate-400 flex items-center justify-between">
+      <span>Daily Utility Hub</span>
+      <span class="text-cyan-300 font-semibold">v2.4</span>
+    </div>
+  </aside>
+
+  <!-- QR VIEW -->
+  <div id="view-qr" class="min-h-screen bg-gradient-to-br from-[#09091a] via-[#120d2d] to-[#081a24]">
+    <header class="bg-[#0e0f26]/95 border-b border-cyan-500/40 sticky top-0 z-20 px-4 py-3 glow-cyan">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="openSidebar()" type="button" title="Menu"
+            class="p-2 -ml-2 rounded-lg text-cyan-300 hover:bg-cyan-500/20 active:scale-95 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-wide bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-lime-300 bg-clip-text text-transparent">
+            QR Batch Grid
+          </h1>
+        </div>
+        <span id="countBadge" class="text-xs font-bold bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 px-3 py-1 rounded-full">
+          Total: 0
+        </span>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-8 max-w-5xl mx-auto space-y-5">
+      <section class="bg-[#121330]/95 rounded-2xl border border-purple-500/40 p-5 md:p-6 space-y-4 shadow-xl">
+        <textarea id="bulkInput" rows="4"
+          placeholder="One ID per line&#10;DS201226YK4SD7&#10;DT181226L2AWYG&#10;DN1712269R6FJJ"
+          class="note-input w-full bg-[#0a0b1e] border border-cyan-500/50 rounded-xl px-3.5 py-2.5 text-sm font-mono text-cyan-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 resize-y"></textarea>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="genBtn" type="button"
+            class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:brightness-110 transition glow-cyan">
+            Generate Grid
+          </button>
+
+          <button id="liveScanBtn" type="button"
+            class="inline-flex items-center gap-2 bg-gradient-to-r from-fuchsia-600 to-pink-500 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:brightness-110 transition glow-pink">
+            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+            </svg>
+            Scan
+          </button>
+
+          <button id="clearBtn" type="button"
+            class="bg-[#1a1b40] border border-lime-400/50 text-lime-300 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-lime-500/20 transition">
+            Clear
+          </button>
+        </div>
+      </section>
+
+      <div id="searchWrapper" class="hidden relative">
+        <svg class="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="Filter by ID"
+          class="note-input w-full bg-[#121330] border border-cyan-500/40 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-500" />
+        <button id="clearSearchBtn" type="button"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-pink-400 hover:text-pink-200 text-xs px-1.5 py-0.5 rounded">
+          ✕
+        </button>
+      </div>
+
+      <div id="qrGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+
+      <div id="emptyMsg" class="hidden text-center py-12 text-cyan-300/70 text-sm bg-[#121330] rounded-xl border border-dashed border-cyan-500/40">
+        No matching records.
+      </div>
+    </main>
+  </div>
+
+  <!-- CASH VIEW -->
+  <div id="view-cash" class="hidden min-h-screen bg-gradient-to-br from-[#070716] via-[#170c2e] to-[#061e24] flex justify-center font-sans">
+    <div class="w-full max-w-md bg-[#0c0d24]/95 min-h-screen flex flex-col border-x border-purple-500/30 shadow-2xl relative">
+      <header class="bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-500 text-white px-4 py-3 sticky top-0 z-20 glow-pink">
+        <div class="flex items-center justify-between">
+          <button onclick="openSidebar()" type="button" title="Menu" class="p-1.5 rounded-full hover:bg-white/20 active:scale-95 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <div class="text-center">
+            <h1 class="text-xl font-extrabold tracking-wide drop-shadow">
+              Total: ৳ <span id="grandTotal">0</span>
+            </h1>
+            <div class="flex items-center justify-center gap-2 mt-0.5 text-[11px] font-bold">
+              <span class="text-lime-200"><span id="totalNotes">0</span> Notes</span>
+              <span class="text-white/50">•</span>
+              <span class="text-cyan-100">Cash ৳<span id="cashOnlyTotal">0</span></span>
+              <span id="walletSummaryChip" class="hidden text-amber-200">+ MFS ৳<span id="walletOnlyTotal">0</span></span>
+              <span id="draftStatus" class="text-white/90 hidden">• Saved</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button onclick="openHistoryScreen()" type="button" title="History" class="p-2 rounded-full hover:bg-white/20 active:scale-95 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </button>
+            <button onclick="openShareCurrent()" type="button" title="Share" class="p-2 rounded-full hover:bg-white/20 active:scale-95 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3 Collapsible Mobile Wallet Shutters (+ / -) -->
+      <section class="px-3 pt-3 pb-2 border-b border-purple-500/20 bg-[#0b0c22]">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-[#121330] border border-pink-500/40 rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleWalletShutter('bkash')"
+              class="w-full px-2.5 py-2 flex items-center justify-between text-xs font-extrabold text-pink-300 hover:bg-pink-500/10">
+              <span class="truncate">bKash</span>
+              <span id="shutter-icon-bkash" class="w-5 h-5 rounded bg-pink-500/20 border border-pink-400/50 flex items-center justify-center text-sm leading-none">+</span>
+            </button>
+            <div id="shutter-panel-bkash" class="shutter-panel px-2 pb-2">
+              <input id="wallet-bkash" type="number" inputmode="numeric" min="0" placeholder="0"
+                oninput="calculate()"
+                class="note-input w-full h-9 bg-[#08091a] border border-pink-400/40 focus:border-pink-400 rounded-lg text-center font-bold text-white text-sm outline-none" />
+            </div>
+            <div id="wallet-badge-bkash" class="hidden px-2.5 pb-1.5 text-[11px] font-bold text-pink-200/90 truncate">৳0</div>
+          </div>
+
+          <div class="bg-[#121330] border border-orange-500/40 rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleWalletShutter('nagad')"
+              class="w-full px-2.5 py-2 flex items-center justify-between text-xs font-extrabold text-orange-300 hover:bg-orange-500/10">
+              <span class="truncate">Nagad</span>
+              <span id="shutter-icon-nagad" class="w-5 h-5 rounded bg-orange-500/20 border border-orange-400/50 flex items-center justify-center text-sm leading-none">+</span>
+            </button>
+            <div id="shutter-panel-nagad" class="shutter-panel px-2 pb-2">
+              <input id="wallet-nagad" type="number" inputmode="numeric" min="0" placeholder="0"
+                oninput="calculate()"
+                class="note-input w-full h-9 bg-[#08091a] border border-orange-400/40 focus:border-orange-400 rounded-lg text-center font-bold text-white text-sm outline-none" />
+            </div>
+            <div id="wallet-badge-nagad" class="hidden px-2.5 pb-1.5 text-[11px] font-bold text-orange-200/90 truncate">৳0</div>
+          </div>
+
+          <div class="bg-[#121330] border border-violet-500/40 rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleWalletShutter('rocket')"
+              class="w-full px-2.5 py-2 flex items-center justify-between text-xs font-extrabold text-violet-300 hover:bg-violet-500/10">
+              <span class="truncate">Rocket</span>
+              <span id="shutter-icon-rocket" class="w-5 h-5 rounded bg-violet-500/20 border border-violet-400/50 flex items-center justify-center text-sm leading-none">+</span>
+            </button>
+            <div id="shutter-panel-rocket" class="shutter-panel px-2 pb-2">
+              <input id="wallet-rocket" type="number" inputmode="numeric" min="0" placeholder="0"
+                oninput="calculate()"
+                class="note-input w-full h-9 bg-[#08091a] border border-violet-400/40 focus:border-violet-400 rounded-lg text-center font-bold text-white text-sm outline-none" />
+            </div>
+            <div id="wallet-badge-rocket" class="hidden px-2.5 pb-1.5 text-[11px] font-bold text-violet-200/90 truncate">৳0</div>
+          </div>
+        </div>
+      </section>
+
+      <main id="notesContainer" class="flex-1 p-3 space-y-2.5 pb-24"></main>
+
+      <footer class="fixed bottom-0 w-full max-w-md bg-[#0f102c]/95 border-t border-cyan-500/40 p-3 flex gap-3 z-20">
+        <button onclick="requestResetAll()" type="button" class="flex-1 py-3 rounded-xl border-2 border-pink-500 text-pink-300 font-extrabold text-sm tracking-wider hover:bg-pink-500/20 active:scale-[0.98] transition">
+          RESET
+        </button>
+        <button onclick="openSaveModal()" type="button" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-lime-500 via-emerald-500 to-cyan-500 text-slate-950 font-extrabold text-sm tracking-wider hover:brightness-110 active:scale-[0.98] transition glow-lime">
+          SAVE
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- CENTER POP-UP CONFIRMATION WINDOW -->
+  <div id="confirmPopupModal" class="hidden fixed inset-0 z-[75] bg-black/75 backdrop-blur-[2px] items-center justify-center p-4">
+    <div class="bg-[#121330] border border-fuchsia-400/60 w-full max-w-xs rounded-2xl p-5 shadow-2xl glow-pink text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full bg-pink-500/15 border border-pink-400/50 text-pink-300 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86l-8.4 14.55A1.5 1.5 0 003.19 20.6h17.62a1.5 1.5 0 001.3-2.25l-8.4-14.55a1.5 1.5 0 00-2.6 0z" />
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <h3 id="confirmPopupTitle" class="text-base font-extrabold text-cyan-200">Are you sure?</h3>
+        <p id="confirmPopupMessage" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button id="confirmPopupCancel" type="button"
+          class="flex-1 py-2.5 rounded-xl border border-cyan-400/40 text-cyan-200 font-bold text-xs hover:bg-cyan-500/15 transition">
+          Cancel
+        </button>
+        <button id="confirmPopupOk" type="button"
+          class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-600 text-white font-extrabold text-xs hover:brightness-110 transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR MODAL -->
+  <div id="qrModal"
+    class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-[#121330] rounded-2xl shadow-xl border border-cyan-400/50 w-full max-w-sm p-6 text-center space-y-4 relative glow-cyan">
+      <button id="closeModal" type="button"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-pink-500/20 hover:bg-pink-500/40 text-pink-200 flex items-center justify-center text-lg leading-none transition">
+        &times;
+      </button>
+      <h2 id="modalIdText" class="font-mono text-base font-bold text-cyan-300 break-all pt-1"></h2>
+      <div class="bg-white border-2 border-fuchsia-400 rounded-xl p-3 flex items-center justify-center min-h-[260px]">
+        <img id="modalQrImg" src="" alt="QR Code" class="w-64 h-64 object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN SCANNER MODAL -->
+  <div id="scannerModal" class="hidden fixed inset-0 z-[60] bg-black flex flex-col overflow-hidden">
+    <div class="absolute inset-0 bg-black">
+      <div id="reader"></div>
+    </div>
+    <div class="absolute inset-0 pointer-events-none flex items-center justify-center px-8">
+      <div id="readerFrame"
+        class="scanner-cutout relative w-64 h-64 sm:w-72 sm:h-72 rounded-xl border-2 border-[#4CAF50] transition-colors duration-200 flex flex-col items-center justify-center overflow-hidden">
+        <div id="scanLaserLine" class="scan-laser absolute inset-x-3 h-0.5 bg-gradient-to-r from-transparent via-lime-300 to-transparent shadow-[0_0_12px_rgba(190,242,100,0.95)]"></div>
+        <span id="scanPromptText" class="text-white text-xs sm:text-sm font-semibold tracking-wide drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+          Scan the code of the parcel
+        </span>
+        <div id="scanSuccessBadge" class="hidden flex-col items-center gap-1.5 bg-emerald-600/95 border-2 border-lime-200 text-white px-4 py-2.5 rounded-2xl shadow-2xl">
+          <div class="w-9 h-9 rounded-full bg-white text-emerald-700 flex items-center justify-center font-black text-xl leading-none">
+            ✓
+          </div>
+          <span id="scanBadgeId" class="font-mono text-xs font-extrabold tracking-wide max-w-[190px] truncate"></span>
+        </div>
+      </div>
+    </div>
+    <div class="relative z-10 flex flex-col px-4 pt-4 gap-3 pointer-events-none">
+      <div class="flex items-center justify-end">
+        <button id="closeScannerBtn" type="button" title="Close"
+          class="pointer-events-auto w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center text-2xl leading-none active:scale-95 transition">
+          &times;
+        </button>
+      </div>
+      <div id="scanStatusBanner"
+        class="w-full bg-[#43A047] text-white rounded-md px-3.5 py-2.5 flex items-center gap-3 shadow-lg transition-colors duration-200">
+        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M9 9h2v2H9V9zm4 0h2v2h-2V9zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2z" />
+        </svg>
+        <span id="scanStatusText" class="text-sm font-semibold truncate">Ready To Scan</span>
+      </div>
+    </div>
+    <div class="relative z-10 mt-auto bg-black/55 px-5 py-4 flex items-center justify-between gap-2">
+      <button id="toggleSoundBtn" type="button"
+        class="text-white/95 hover:text-white text-xs sm:text-sm font-semibold px-2 py-1.5 rounded-lg active:scale-95 transition">
+        Sound: On
+      </button>
+      <button id="torchBtn" type="button" title="Flashlight"
+        class="w-12 h-12 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center active:scale-95 transition border border-white/25">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 2h12v3l-3 4v13H9V9L6 5V2zm4 10v2h4v-2h-4z" />
+        </svg>
+      </button>
+      <button id="doneScanBtn" type="button"
+        class="text-white hover:text-lime-300 text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-lg active:scale-95 transition">
+        Done (<span id="scanCountText">0</span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- SAVE MODAL -->
+  <div id="saveModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-[#121330] border border-lime-400/50 w-full max-w-xs rounded-2xl p-4 shadow-2xl glow-lime">
+      <h3 class="font-bold text-lime-300 text-base mb-1">Save Calculation</h3>
+      <p class="text-xs text-slate-300 mb-3">Optional title</p>
+      <input id="recordTitleInput" type="text" placeholder="e.g. cash"
+        class="note-input w-full bg-[#090a1c] border border-cyan-500/50 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-lime-400 mb-4" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeSaveModal()" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/10">CANCEL</button>
+        <button onclick="confirmSaveRecord()" type="button" class="px-4 py-2 rounded-lg text-xs font-extrabold bg-gradient-to-r from-lime-400 to-emerald-500 text-slate-950">SAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY SCREEN -->
+  <section id="historyScreen" class="fixed inset-0 bg-[#09091a] hidden flex-col z-40 max-w-md mx-auto border-x border-purple-500/30">
+    <header class="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-slate-950 px-4 py-3.5 flex items-center gap-3 shadow-md sticky top-0 z-10">
+      <button onclick="closeHistoryScreen()" type="button" title="Back" class="p-1 rounded-full hover:bg-black/10 active:scale-95 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </button>
+      <h2 class="text-lg font-extrabold tracking-wide">History</h2>
+    </header>
+
+    <div class="p-3.5 overflow-y-auto flex-1 space-y-3.5">
+      <div class="bg-gradient-to-r from-fuchsia-600/20 to-cyan-500/20 rounded-xl px-4 py-3 flex items-center justify-between border border-cyan-400/40">
+        <div>
+          <div class="text-xs text-cyan-200 font-semibold">Records</div>
+          <div id="summaryCount" class="text-base font-extrabold text-white mt-0.5">0 Records</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-fuchsia-200 font-semibold">Total Amount</div>
+          <div id="summaryAmount" class="text-base font-extrabold text-lime-300 mt-0.5">৳0</div>
+        </div>
+      </div>
+
+      <div id="historyList" class="space-y-3 pb-6"></div>
+    </div>
+  </section>
+
+  <!-- IMAGE MODAL -->
+  <div id="imageModal" onclick="closeImageModal()" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+    <div class="max-w-sm w-full bg-[#121330] border border-cyan-400/50 p-2.5 rounded-xl shadow-2xl text-center">
+      <div id="modalMedia" class="w-full flex justify-center"></div>
+      <p id="modalCaption" class="text-sm font-bold text-cyan-200 mt-2 mb-1"></p>
+    </div>
+  </div>
+
+  <!-- A4 EXPORT MODAL -->
+  <div id="a4ExportModal" class="hidden fixed inset-0 z-[55] bg-[#070716]/95 flex flex-col">
+    <div class="bg-[#0e0f26] border-b border-cyan-500/40 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+      <h3 class="text-sm font-extrabold text-cyan-300">Cash Calculation Sheet</h3>
+      <button onclick="closeA4Modal()" type="button"
+        class="w-8 h-8 rounded-full bg-pink-500/20 hover:bg-pink-500/40 text-pink-200 flex items-center justify-center text-lg leading-none">
+        &times;
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-auto p-3 sm:p-6 flex justify-center items-start bg-slate-900/60">
+      <div id="a4Sheet"
+        class="bg-white text-slate-900 shadow-2xl w-full max-w-[794px] rounded-xl overflow-hidden border-4 border-fuchsia-500">
+        <div class="bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-500 text-white px-6 sm:px-10 py-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Cash Calculation</h2>
+            <p id="a4Title" class="text-sm sm:text-base font-bold text-lime-200 mt-1">Cash</p>
+          </div>
+          <div class="sm:text-right text-xs sm:text-sm bg-black/20 px-3.5 py-2 rounded-lg border border-white/25 shrink-0">
+            <div class="font-bold text-cyan-100">Date &amp; Time</div>
+            <div id="a4Date" class="font-semibold text-white mt-0.5">--</div>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-10">
+          <table class="w-full border-collapse text-sm sm:text-base rounded-lg overflow-hidden">
+            <thead>
+              <tr class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white">
+                <th class="py-3 px-4 text-left font-extrabold">Item / Note</th>
+                <th class="py-3 px-4 text-center font-extrabold">Quantity</th>
+                <th class="py-3 px-4 text-right font-extrabold">Amount (৳)</th>
+              </tr>
+            </thead>
+            <tbody id="a4TableBody" class="divide-y divide-purple-100 border-x border-purple-200"></tbody>
+            <tfoot>
+              <tr class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white">
+                <td class="py-3.5 px-4 font-extrabold text-base sm:text-lg">Total</td>
+                <td id="a4TotalNotes" class="py-3.5 px-4 text-center font-extrabold text-base">0 pcs</td>
+                <td id="a4GrandTotal" class="py-3.5 px-4 text-right font-extrabold text-xl sm:text-2xl">৳ 0</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="mt-6 p-4 bg-gradient-to-r from-fuchsia-50 via-purple-50 to-cyan-50 border-2 border-fuchsia-400 rounded-xl">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-700">কথায়</div>
+            <div id="a4Words" class="text-sm sm:text-lg font-extrabold text-slate-900 mt-1">শূন্য টাকা মাত্র</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-[#0e0f26] border-t border-cyan-500/40 p-3 shrink-0">
+      <div class="max-w-xl mx-auto flex flex-wrap gap-2 justify-center">
+        <button onclick="downloadA4Image('png')" type="button"
+          class="flex-1 min-w-[110px] bg-gradient-to-r from-cyan-500 to-blue-600 text-white py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold hover:brightness-110 transition">
+          PNG
+        </button>
+        <button onclick="downloadA4Image('jpeg')" type="button"
+          class="flex-1 min-w-[110px] bg-gradient-to-r from-lime-400 to-emerald-500 text-slate-950 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold hover:brightness-110 transition">
+          JPG
+        </button>
+        <button onclick="shareA4Image()" type="button"
+          class="flex-1 min-w-[110px] bg-gradient-to-r from-fuchsia-600 to-pink-500 text-white py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold hover:brightness-110 transition">
+          Share
+        </button>
+        <button onclick="shareA4TextOnly()" type="button"
+          class="py-2.5 px-3 rounded-xl border border-cyan-400/50 text-cyan-200 text-xs sm:text-sm font-bold hover:bg-cyan-500/20 transition">
+          Copy
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER (Status messages only) -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] flex flex-col gap-2 w-[92vw] max-w-sm pointer-events-none"></div>
+
+  <script>
+    const ACTIVE_APP_KEY = 'utility_hub_active_app_v1';
+    const SCAN_BREAK_MS = 1350;
+
+    const sidebarDrawer = document.getElementById('sidebarDrawer');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const viewQr = document.getElementById('view-qr');
+    const viewCash = document.getElementById('view-cash');
+    const navQrBtn = document.getElementById('navQrBtn');
+    const navCashBtn = document.getElementById('navCashBtn');
+
+    function openSidebar() {
+      sidebarOverlay.classList.remove('hidden');
+      requestAnimationFrame(() => sidebarDrawer.classList.remove('-translate-x-full'));
+    }
+    function closeSidebar() {
+      sidebarDrawer.classList.add('-translate-x-full');
+      setTimeout(() => sidebarOverlay.classList.add('hidden'), 200);
+    }
+
+    function switchApp(appName) {
+      const isQr = appName === 'qr';
+      viewQr.classList.toggle('hidden', !isQr);
+      viewCash.classList.toggle('hidden', isQr);
+
+      navQrBtn.className = `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-bold transition border ${
+        isQr ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 glow-cyan' : 'bg-transparent border-transparent text-slate-300 hover:bg-white/5'
+      }`;
+      navCashBtn.className = `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-bold transition border ${
+        !isQr ? 'bg-fuchsia-500/20 border-fuchsia-400 text-fuchsia-200 glow-pink' : 'bg-transparent border-transparent text-slate-300 hover:bg-white/5'
+      }`;
+
+      try { localStorage.setItem(ACTIVE_APP_KEY, appName); } catch (_) {}
+      closeSidebar();
+      window.scrollTo(0, 0);
+    }
+
+    const toastContainer = document.getElementById('toastContainer');
+    function showToast(message, type = 'neutral') {
+      const toast = document.createElement('div');
+      const styles = {
+        neutral: 'bg-[#121330]/95 text-cyan-100 border-cyan-400/70',
+        warn: 'bg-[#2a1d08]/95 text-amber-200 border-amber-400/80',
+        error: 'bg-[#2b0b18]/95 text-rose-200 border-rose-400/80'
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-xl border text-xs font-bold text-center transition-opacity duration-200 ${styles[type] || styles.neutral}`;
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+      while (toastContainer.children.length > 3) toastContainer.firstChild.remove();
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 200);
+      }, 2000);
+    }
+
+    // Center Pop-up Confirmation Window
+    const confirmPopupModal = document.getElementById('confirmPopupModal');
+    const confirmPopupTitle = document.getElementById('confirmPopupTitle');
+    const confirmPopupMessage = document.getElementById('confirmPopupMessage');
+    const confirmPopupCancel = document.getElementById('confirmPopupCancel');
+    const confirmPopupOk = document.getElementById('confirmPopupOk');
+    let pendingConfirmCallback = null;
+
+    function closeConfirmPopup() {
+      confirmPopupModal.classList.add('hidden');
+      confirmPopupModal.classList.remove('flex');
+      pendingConfirmCallback = null;
+    }
+
+    function openConfirmPopup(title, message, onConfirm, confirmLabel = 'Confirm') {
+      confirmPopupTitle.textContent = title;
+      confirmPopupMessage.textContent = message;
+      confirmPopupOk.textContent = confirmLabel;
+      pendingConfirmCallback = onConfirm;
+      confirmPopupModal.classList.remove('hidden');
+      confirmPopupModal.classList.add('flex');
+    }
+
+    confirmPopupCancel.addEventListener('click', closeConfirmPopup);
+    confirmPopupModal.addEventListener('click', (e) => { if (e.target === confirmPopupModal) closeConfirmPopup(); });
+    confirmPopupOk.addEventListener('click', () => {
+      const cb = pendingConfirmCallback;
+      closeConfirmPopup();
+      if (typeof cb === 'function') cb();
+    });
+
+    // QR BATCH GRID
+    const STORAGE_KEY_RAW = 'qr_batch_raw_v1';
+    const STORAGE_KEY_GRID = 'qr_batch_grid_v1';
+    const STORAGE_KEY_SOUND = 'qr_batch_sound_v1';
+
+    const bulkInput = document.getElementById('bulkInput');
+    const genBtn = document.getElementById('genBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const searchWrapper = document.getElementById('searchWrapper');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const qrGrid = document.getElementById('qrGrid');
+    const emptyMsg = document.getElementById('emptyMsg');
+    const countBadge = document.getElementById('countBadge');
+
+    const qrModal = document.getElementById('qrModal');
+    const closeModal = document.getElementById('closeModal');
+    const modalIdText = document.getElementById('modalIdText');
+    const modalQrImg = document.getElementById('modalQrImg');
+
+    const liveScanBtn = document.getElementById('liveScanBtn');
+    const scannerModal = document.getElementById('scannerModal');
+    const closeScannerBtn = document.getElementById('closeScannerBtn');
+    const doneScanBtn = document.getElementById('doneScanBtn');
+    const toggleSoundBtn = document.getElementById('toggleSoundBtn');
+    const torchBtn = document.getElementById('torchBtn');
+    const readerFrame = document.getElementById('readerFrame');
+    const scanLaserLine = document.getElementById('scanLaserLine');
+    const scanPromptText = document.getElementById('scanPromptText');
+    const scanSuccessBadge = document.getElementById('scanSuccessBadge');
+    const scanBadgeId = document.getElementById('scanBadgeId');
+    const scanStatusBanner = document.getElementById('scanStatusBanner');
+    const scanStatusText = document.getElementById('scanStatusText');
+    const scanCountText = document.getElementById('scanCountText');
+
+    let allIds = [];
+    let html5QrCode = null;
+    let isScannerRunning = false;
+    let isScanBreakActive = false;
+    let isTorchOn = false;
+    let isSoundEnabled = true;
+    let audioCtx = null;
+    let feedbackTimer = null;
+
+    function saveQrState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RAW, bulkInput.value);
+        localStorage.setItem(STORAGE_KEY_GRID, JSON.stringify(allIds));
+        localStorage.setItem(STORAGE_KEY_SOUND, JSON.stringify(isSoundEnabled));
+      } catch (_) {}
+    }
+
+    function loadQrState() {
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEY_RAW);
+        const savedGrid = localStorage.getItem(STORAGE_KEY_GRID);
+        const savedSound = localStorage.getItem(STORAGE_KEY_SOUND);
+        if (savedSound !== null) {
+          isSoundEnabled = JSON.parse(savedSound);
+          toggleSoundBtn.textContent = isSoundEnabled ? 'Sound: On' : 'Sound: Off';
+        }
+        if (savedRaw !== null) bulkInput.value = savedRaw;
+        if (savedGrid) {
+          const parsed = JSON.parse(savedGrid);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            allIds = parsed;
+            renderGrid(allIds);
+          }
+        }
+      } catch (_) {}
+      updateCountUI();
+    }
+
+    function getQrUrl(text, size = 300) {
+      return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}&qzone=2&color=000000&bgcolor=ffffff`;
+    }
+    function parseIds(rawText) {
+      return rawText.split(/[\n,\s]+/).map(s => s.trim()).filter(Boolean);
+    }
+    function getUniqueIds() {
+      return [...new Set(parseIds(bulkInput.value))];
+    }
+    function updateCountUI() {
+      const uniqueIds = getUniqueIds();
+      scanCountText.textContent = uniqueIds.length;
+      if (allIds.length === 0) countBadge.textContent = `Total: ${uniqueIds.length}`;
+    }
+
+    function playTone(type = 'success') {
+      if (!isSoundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        if (type === 'success') {
+          [
+            { freq: 1046.5, start: 0, dur: 0.14, peak: 0.16 },
+            { freq: 1318.5, start: 0.09, dur: 0.22, peak: 0.18 }
+          ].forEach(n => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(n.freq, now + n.start);
+            gain.gain.setValueAtTime(0.0001, now + n.start);
+            gain.gain.exponentialRampToValueAtTime(n.peak, now + n.start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + n.start);
+            osc.stop(now + n.start + n.dur + 0.02);
+          });
+        } else {
+          [0, 0.12].forEach((offset) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(390, now + offset);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + offset + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.1);
+          });
+        }
+      } catch (_) {}
+    }
+
+    function runScanAnimation(text, type = 'success') {
+      clearTimeout(feedbackTimer);
+      readerFrame.classList.remove(
+        'border-[#4CAF50]', 'border-lime-300', 'border-amber-400',
+        'frame-success-anim', 'frame-warn-anim'
+      );
+      scanStatusBanner.classList.remove('bg-[#43A047]', 'bg-emerald-600', 'bg-amber-600');
+      scanSuccessBadge.classList.remove('badge-pop-anim');
+
+      scanLaserLine.classList.add('opacity-0');
+      scanPromptText.classList.add('hidden');
+
+      if (type === 'success') {
+        void readerFrame.offsetWidth;
+        readerFrame.classList.add('border-lime-300', 'frame-success-anim');
+        scanStatusBanner.classList.add('bg-emerald-600');
+        scanStatusText.textContent = `Scanned: ${text} (Break...)`;
+        scanBadgeId.textContent = text;
+        scanSuccessBadge.classList.remove('hidden');
+        scanSuccessBadge.classList.add('flex', 'badge-pop-anim');
+      } else {
+        void readerFrame.offsetWidth;
+        readerFrame.classList.add('border-amber-400', 'frame-warn-anim');
+        scanStatusBanner.classList.add('bg-amber-600');
+        scanStatusText.textContent = `Duplicate: ${text}`;
+        scanPromptText.textContent = `Already added: ${text}`;
+        scanPromptText.classList.remove('hidden');
+      }
+
+      feedbackTimer = setTimeout(() => {
+        isScanBreakActive = false;
+        readerFrame.classList.remove('border-lime-300', 'border-amber-400', 'frame-success-anim', 'frame-warn-anim');
+        readerFrame.classList.add('border-[#4CAF50]');
+        scanStatusBanner.classList.remove('bg-emerald-600', 'bg-amber-600');
+        scanStatusBanner.classList.add('bg-[#43A047]');
+        scanStatusText.textContent = 'Ready To Scan';
+        scanSuccessBadge.classList.add('hidden');
+        scanSuccessBadge.classList.remove('flex', 'badge-pop-anim');
+        scanPromptText.textContent = 'Scan the code of the parcel';
+        scanPromptText.classList.remove('hidden');
+        scanLaserLine.classList.remove('opacity-0');
+      }, SCAN_BREAK_MS);
+    }
+
+    function renderGrid(list) {
+      qrGrid.innerHTML = '';
+      if (allIds.length === 0) {
+        searchWrapper.classList.add('hidden');
+        emptyMsg.classList.add('hidden');
+        countBadge.textContent = `Total: ${getUniqueIds().length}`;
+        return;
+      }
+      searchWrapper.classList.remove('hidden');
+      countBadge.textContent = list.length === allIds.length
+        ? `Total: ${allIds.length}`
+        : `Showing: ${list.length} / ${allIds.length}`;
+
+      if (list.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      const borders = ['border-cyan-400/60', 'border-fuchsia-400/60', 'border-lime-400/60', 'border-purple-400/60'];
+      list.forEach((id, idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `group relative aspect-square w-full bg-[#121330] rounded-2xl border-2 ${borders[idx % borders.length]} overflow-hidden flex items-center justify-center p-2.5 hover:scale-[1.02] transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-400`;
+
+        const img = document.createElement('img');
+        img.src = getQrUrl(id, 250);
+        img.alt = id;
+        img.loading = 'lazy';
+        img.className = 'absolute inset-0 w-full h-full object-contain p-2 blur-[4px] opacity-35 scale-105 group-hover:scale-110 transition-transform duration-300 pointer-events-none select-none';
+
+        const overlay = document.createElement('div');
+        overlay.className = 'absolute inset-0 bg-gradient-to-br from-fuchsia-600/15 to-cyan-500/15 pointer-events-none';
+
+        const label = document.createElement('span');
+        label.textContent = id;
+        label.className = 'relative z-10 font-mono text-[11px] sm:text-xs font-bold text-cyan-200 bg-black/75 px-2.5 py-1 rounded-lg border border-cyan-400/40 break-all leading-tight';
+
+        card.appendChild(img);
+        card.appendChild(overlay);
+        card.appendChild(label);
+        card.addEventListener('click', () => openPopup(id));
+        qrGrid.appendChild(card);
+      });
+    }
+
+    function openPopup(id) {
+      modalIdText.textContent = id;
+      modalQrImg.src = getQrUrl(id, 500);
+      qrModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+    function closePopup() {
+      qrModal.classList.add('hidden');
+      modalQrImg.src = '';
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function onScanSuccess(decodedText) {
+      if (isScanBreakActive) return;
+      const id = decodedText.trim();
+      if (!id) return;
+
+      isScanBreakActive = true;
+      const existingSet = new Set(parseIds(bulkInput.value));
+      if (existingSet.has(id)) {
+        playTone('warn');
+        runScanAnimation(id, 'warn');
+        return;
+      }
+      const currentVal = bulkInput.value.trimEnd();
+      bulkInput.value = currentVal ? `${currentVal}\n${id}` : id;
+      bulkInput.scrollTop = bulkInput.scrollHeight;
+      updateCountUI();
+      saveQrState();
+      playTone('success');
+      runScanAnimation(id, 'success');
+    }
+
+    async function toggleTorch() {
+      if (!html5QrCode || !isScannerRunning) return;
+      try {
+        isTorchOn = !isTorchOn;
+        await html5QrCode.applyVideoConstraints({ advanced: [{ torch: isTorchOn }] });
+        torchBtn.classList.toggle('bg-amber-400', isTorchOn);
+        torchBtn.classList.toggle('text-slate-950', isTorchOn);
+        torchBtn.classList.toggle('bg-white/20', !isTorchOn);
+        torchBtn.classList.toggle('text-white', !isTorchOn);
+      } catch (_) {
+        isTorchOn = false;
+        showToast('Flashlight not supported on this device', 'warn');
+      }
+    }
+
+    async function startScanner() {
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Scanner unavailable.', 'error');
+        return;
+      }
+      isScanBreakActive = false;
+      scannerModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      updateCountUI();
+      isTorchOn = false;
+      torchBtn.classList.remove('bg-amber-400', 'text-slate-950');
+      torchBtn.classList.add('bg-white/20', 'text-white');
+      scanStatusText.textContent = 'Ready To Scan';
+      scanSuccessBadge.classList.add('hidden');
+      scanSuccessBadge.classList.remove('flex', 'badge-pop-anim');
+      scanPromptText.textContent = 'Scan the code of the parcel';
+      scanPromptText.classList.remove('hidden');
+      scanLaserLine.classList.remove('opacity-0');
+
+      if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 12 },
+          onScanSuccess,
+          () => {}
+        );
+        isScannerRunning = true;
+      } catch (_) {
+        showToast('Camera permission denied or unavailable.', 'error');
+        closeScanner();
+      }
+    }
+
+    async function closeScanner() {
+      if (html5QrCode && isScannerRunning) {
+        try { await html5QrCode.stop(); } catch (_) {}
+        isScannerRunning = false;
+      }
+      isScanBreakActive = false;
+      isTorchOn = false;
+      clearTimeout(feedbackTimer);
+      scannerModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    toggleSoundBtn.addEventListener('click', () => {
+      isSoundEnabled = !isSoundEnabled;
+      toggleSoundBtn.textContent = isSoundEnabled ? 'Sound: On' : 'Sound: Off';
+      saveQrState();
+    });
+    torchBtn.addEventListener('click', toggleTorch);
+    liveScanBtn.addEventListener('click', startScanner);
+    closeScannerBtn.addEventListener('click', closeScanner);
+    doneScanBtn.addEventListener('click', closeScanner);
+    bulkInput.addEventListener('input', () => { updateCountUI(); saveQrState(); });
+    genBtn.addEventListener('click', () => {
+      const uniqueIds = getUniqueIds();
+      if (uniqueIds.length === 0) {
+        showToast('Enter or scan at least one ID.', 'warn');
+        return;
+      }
+      allIds = uniqueIds;
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderGrid(allIds);
+      saveQrState();
+    });
+    clearBtn.addEventListener('click', () => {
+      if (!bulkInput.value.trim() && allIds.length === 0) return;
+      openConfirmPopup('Clear QR List', 'All scanned & typed QR IDs will be removed.', () => {
+        bulkInput.value = '';
+        searchInput.value = '';
+        allIds = [];
+        clearSearchBtn.classList.add('hidden');
+        renderGrid([]);
+        updateCountUI();
+        try {
+          localStorage.removeItem(STORAGE_KEY_RAW);
+          localStorage.removeItem(STORAGE_KEY_GRID);
+        } catch (_) {}
+        showToast('QR list cleared');
+      }, 'Clear');
+    });
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', q.length === 0);
+      renderGrid(q ? allIds.filter(id => id.toLowerCase().includes(q)) : allIds);
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderGrid(allIds);
+      searchInput.focus();
+    });
+    closeModal.addEventListener('click', closePopup);
+    qrModal.addEventListener('click', (e) => { if (e.target === qrModal) closePopup(); });
+
+    // CASH COUNTER + 3 COLLAPSIBLE MFS SHUTTERS
+    const notesData = [
+      { value: 1000, img: "https://www.bb.org.bd/images/currmuse/tk10002025f.jpg", ring: "border-purple-400/60", accent: "text-purple-300", c1: "#f3e8ff", c2: "#e9d5ff", border: "#9333ea", text: "#581c87" },
+      { value: 500,  img: "https://www.bb.org.bd/images/currmuse/500_taka_dec_2025_front.jpg", ring: "border-emerald-400/60", accent: "text-emerald-300", c1: "#dcfce7", c2: "#bbf7d0", border: "#16a34a", text: "#14532d" },
+      { value: 200,  img: "https://www.bb.org.bd/images/currmuse/200com_f.jpg", ring: "border-amber-400/60", accent: "text-amber-300", c1: "#fef3c7", c2: "#fde68a", border: "#d97706", text: "#78350f" },
+      { value: 100,  img: "https://www.bb.org.bd/images/currmuse/100_front_aug25.jpg", ring: "border-cyan-400/60", accent: "text-cyan-300", c1: "#e0f2fe", c2: "#bae6fd", border: "#0284c7", text: "#0c4a6e" },
+      { value: 50,   img: "https://www.bb.org.bd/images/currmuse/50%20Front.jpg", ring: "border-orange-400/60", accent: "text-orange-300", c1: "#ffedd5", c2: "#fed7aa", border: "#ea580c", text: "#7c2d12" },
+      { value: 20,   img: "https://www.bb.org.bd/images/currmuse/tk20_2025f.jpg", ring: "border-lime-400/60", accent: "text-lime-300", c1: "#ecfccb", c2: "#d9f99d", border: "#65a30d", text: "#365314" },
+      { value: 10,   img: "https://www.bb.org.bd/images/currmuse/taka10_2026front.jpg", ring: "border-pink-400/60", accent: "text-pink-300", c1: "#fce7f3", c2: "#fbcfe8", border: "#db2777", text: "#831843" },
+      { value: 5,    img: "https://www.bb.org.bd/images/currmuse/5taka052026front.jpg", ring: "border-slate-400/60", accent: "text-slate-200", c1: "#e7e5e4", c2: "#d6d3d1", border: "#57534e", text: "#292524" },
+      { value: 2,    img: "https://www.bb.org.bd/images/currmuse/tk2o_1.jpg", ring: "border-teal-400/60", accent: "text-teal-300", c1: "#ffedd5", c2: "#d1fae5", border: "#059669", text: "#064e3b" },
+      { value: 1,    img: "https://www.bb.org.bd/images/currmuse/tk1o.jpg", ring: "border-fuchsia-400/60", accent: "text-fuchsia-300", c1: "#f3e8ff", c2: "#fef3c7", border: "#7e22ce", text: "#3b0764" }
+    ];
+
+    const WALLETS = [
+      { key: 'bkash', label: 'bKash' },
+      { key: 'nagad', label: 'Nagad' },
+      { key: 'rocket', label: 'Rocket' }
+    ];
+
+    const STORAGE_KEY = "bd_taka_history_green_v1";
+    const DRAFT_STORAGE_KEY = "bd_taka_draft_backup_v1";
+    let currentExportPayload = null;
+    let walletOpenState = { bkash: false, nagad: false, rocket: false };
+
+    function setWalletShutter(key, open, save = true) {
+      walletOpenState[key] = !!open;
+      const panel = document.getElementById(`shutter-panel-${key}`);
+      const icon = document.getElementById(`shutter-icon-${key}`);
+      if (panel) panel.classList.toggle('open', walletOpenState[key]);
+      if (icon) icon.textContent = walletOpenState[key] ? '−' : '+';
+      calculate(false);
+      if (walletOpenState[key]) {
+        const input = document.getElementById(`wallet-${key}`);
+        if (input) setTimeout(() => input.focus(), 50);
+      }
+      if (save) saveDraftBackup();
+    }
+
+    function toggleWalletShutter(key) {
+      setWalletShutter(key, !walletOpenState[key], true);
+    }
+
+    function createFallbackSVG(note, large = false) {
+      const w = large ? 280 : 64;
+      const h = large ? 140 : 32;
+      const mainFont = large ? 34 : 11;
+      return `
+        <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" class="rounded border shrink-0" style="border-color:${note.border}; background: linear-gradient(135deg, ${note.c1}, ${note.c2});">
+          <rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="2" fill="none" stroke="${note.border}" stroke-width="0.8" stroke-dasharray="2 1" opacity="0.6" />
+          <text x="${w / 2}" y="${h / 2 + (large ? 11 : 4)}" text-anchor="middle" font-size="${mainFont}" font-weight="900" fill="${note.text}">৳${note.value}</text>
+        </svg>
+      `;
+    }
+
+    const notesContainer = document.getElementById("notesContainer");
+
+    function initCashApp() {
+      notesContainer.innerHTML = notesData.map(note => `
+        <div class="bg-[#121330] rounded-xl px-3 py-2.5 border ${note.ring} flex items-center justify-between">
+          <div class="flex items-center gap-2.5 w-32">
+            <div onclick="previewNote(${note.value})" class="w-16 h-8 rounded overflow-hidden border border-white/30 shrink-0 cursor-pointer relative flex items-center justify-center bg-slate-800">
+              <img src="${note.img}" alt="৳${note.value}"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                class="w-full h-full object-cover" />
+              <div class="hidden">${createFallbackSVG(note, false)}</div>
+            </div>
+            <span class="font-extrabold ${note.accent} text-base">${note.value}</span>
+          </div>
+
+          <div class="flex-1 flex justify-center">
+            <input type="number" inputmode="numeric" min="0" placeholder="0"
+              data-value="${note.value}" oninput="calculate()"
+              class="note-input w-28 h-11 bg-[#08091a] border border-cyan-500/40 focus:border-fuchsia-400 focus:ring-2 focus:ring-fuchsia-500/50 rounded-lg text-center font-bold text-white text-base outline-none transition" />
+          </div>
+
+          <div class="w-24 text-right font-bold text-slate-400 text-sm">
+            ৳ <span id="sub-${note.value}" class="${note.accent} font-extrabold">0</span>
+          </div>
+        </div>
+      `).join("");
+      restoreDraftBackup();
+    }
+
+    function formatNumber(num) {
+      return Number(num || 0).toLocaleString("en-IN");
+    }
+
+    function getWalletValues() {
+      const wallets = {};
+      let walletTotal = 0;
+      WALLETS.forEach(w => {
+        const input = document.getElementById(`wallet-${w.key}`);
+        const val = Math.max(0, parseInt(input?.value) || 0);
+        wallets[w.key] = val;
+        walletTotal += val;
+      });
+      return { wallets, walletTotal };
+    }
+
+    function getCurrentBreakdown() {
+      const breakdown = [];
+      let cashTotal = 0;
+      let totalNotes = 0;
+      document.querySelectorAll(".note-input[data-value]").forEach(input => {
+        const denom = parseInt(input.dataset.value);
+        const count = Math.max(0, parseInt(input.value) || 0);
+        const subtotal = denom * count;
+        if (count > 0) breakdown.push({ denom, count, subtotal });
+        cashTotal += subtotal;
+        totalNotes += count;
+      });
+      const { wallets, walletTotal } = getWalletValues();
+      const grandTotal = cashTotal + walletTotal;
+      return { breakdown, cashTotal, wallets, walletTotal, grandTotal, totalNotes };
+    }
+
+    function saveDraftBackup() {
+      const counts = {};
+      let hasAnyValue = false;
+      document.querySelectorAll(".note-input[data-value]").forEach(input => {
+        const denom = input.dataset.value;
+        const rawVal = input.value.trim();
+        const numVal = Math.max(0, parseInt(rawVal) || 0);
+        if (rawVal !== "" && numVal > 0) {
+          counts[denom] = numVal;
+          hasAnyValue = true;
+        }
+      });
+
+      const { wallets } = getWalletValues();
+      WALLETS.forEach(w => {
+        if (wallets[w.key] > 0) hasAnyValue = true;
+      });
+
+      const draftStatus = document.getElementById("draftStatus");
+      if (!hasAnyValue && !walletOpenState.bkash && !walletOpenState.nagad && !walletOpenState.rocket) {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+        draftStatus.classList.add("hidden");
+        return;
+      }
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+        counts,
+        wallets,
+        walletOpenState,
+        updatedAt: new Date().toISOString()
+      }));
+      if (hasAnyValue) draftStatus.classList.remove("hidden");
+      else draftStatus.classList.add("hidden");
+    }
+
+    function restoreDraftBackup() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        if (!draft) return;
+        let restoredAny = false;
+
+        if (draft.counts) {
+          Object.entries(draft.counts).forEach(([denom, count]) => {
+            const input = document.querySelector(`.note-input[data-value="${denom}"]`);
+            const parsedCount = Math.max(0, parseInt(count) || 0);
+            if (input && parsedCount > 0) {
+              input.value = parsedCount;
+              restoredAny = true;
+            }
+          });
+        }
+
+        if (draft.wallets) {
+          WALLETS.forEach(w => {
+            const input = document.getElementById(`wallet-${w.key}`);
+            const parsedVal = Math.max(0, parseInt(draft.wallets[w.key]) || 0);
+            if (input && parsedVal > 0) {
+              input.value = parsedVal;
+              restoredAny = true;
+            }
+          });
+        }
+
+        if (draft.walletOpenState) {
+          WALLETS.forEach(w => {
+            if (draft.walletOpenState[w.key]) setWalletShutter(w.key, true, false);
+          });
+        }
+
+        if (restoredAny) {
+          calculate(false);
+          document.getElementById("draftStatus").classList.remove("hidden");
+        }
+      } catch (_) {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      }
+    }
+
+    function clearDraftBackup() {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      document.getElementById("draftStatus").classList.add("hidden");
+    }
+
+    function calculate(shouldAutoSave = true) {
+      let cashTotal = 0;
+      let totalNotes = 0;
+      document.querySelectorAll(".note-input[data-value]").forEach(input => {
+        const denom = parseInt(input.dataset.value);
+        const count = Math.max(0, parseInt(input.value) || 0);
+        const subtotal = denom * count;
+        cashTotal += subtotal;
+        totalNotes += count;
+        document.getElementById(`sub-${denom}`).innerText = formatNumber(subtotal);
+      });
+
+      const { wallets, walletTotal } = getWalletValues();
+      WALLETS.forEach(w => {
+        const badge = document.getElementById(`wallet-badge-${w.key}`);
+        if (!badge) return;
+        const showBadge = !walletOpenState[w.key] && wallets[w.key] > 0;
+        badge.classList.toggle('hidden', !showBadge);
+        badge.textContent = `৳${formatNumber(wallets[w.key])}`;
+      });
+
+      const grandTotal = cashTotal + walletTotal;
+      document.getElementById("grandTotal").innerText = formatNumber(grandTotal);
+      document.getElementById("cashOnlyTotal").innerText = formatNumber(cashTotal);
+      document.getElementById("totalNotes").innerText = formatNumber(totalNotes);
+
+      const walletChip = document.getElementById("walletSummaryChip");
+      if (walletTotal > 0) {
+        walletChip.classList.remove("hidden");
+        document.getElementById("walletOnlyTotal").innerText = formatNumber(walletTotal);
+      } else {
+        walletChip.classList.add("hidden");
+      }
+
+      if (shouldAutoSave) saveDraftBackup();
+    }
+
+    function numberToBanglaWords(num) {
+      num = Math.floor(Number(num) || 0);
+      if (num === 0) return "শূন্য টাকা মাত্র";
+      if (num >= 1000000000) return `${formatNumber(num)} টাকা মাত্র`;
+      const ones = [
+        "", "এক", "দুই", "তিন", "চার", "পাঁচ", "ছয়", "সাত", "আট", "নয়",
+        "দশ", "এগারো", "বারো", "তেরো", "চৌদ্দ", "পনেরো", "ষোল", "সতেরো", "আঠারো", "উনিশ",
+        "বিশ", "একুশ", "বাইশ", "তেইশ", "চব্বিশ", "পঁচিশ", "ছাব্বিশ", "সাতাশ", "আটাশ", "উনত্রিশ",
+        "ত্রিশ", "একত্রিশ", "বত্রিশ", "তেত্রিশ", "চৌত্রিশ", "পঁয়ত্রিশ", "ছত্রিশ", "সাঁইত্রিশ", "আটত্রিশ", "উনচল্লিশ",
+        "চল্লিশ", "একচল্লিশ", "বিয়াল্লিশ", "তিতাল্লিশ", "চুয়াল্লিশ", "পঁয়তাল্লিশ", "ছেচল্লিশ", "সাতচল্লিশ", "আটচল্লিশ", "উনপঞ্চাশ",
+        "পঞ্চাশ", "একান্ন", "বায়ান্ন", "তিপ্পান্ন", "চুয়ান্ন", "পঞ্চান্ন", "ছাপ্পান্ন", "সাতান্ন", "আটান্ন", "উনষাট",
+        "ষাট", "একষট্টি", "বাষট্টি", "তেষট্টি", "চৌষট্টি", "পঁয়ষট্টি", "ছেষট্টি", "সাতষট্টি", "আটষট্টি", "উনসত্তর",
+        "সত্তর", "একাত্তর", "বাহাত্তর", "তিয়াত্তর", "চুয়াত্তর", "পঁচাত্তর", "ছিয়াত্তর", "সাতাত্তর", "আটাত্তর", "উনআশি",
+        "আশি", "একাশি", "বিরাশি", "তিরাশি", "চুরাশি", "পঁচাশি", "ছিয়াশি", "সাতাশি", "আটাশি", "উননব্বই",
+        "নব্বই", "একানব্বই", "বিরানব্বই", "তিরানব্বই", "চুরানব্বই", "পঁচানব্বই", "ছিয়ানব্বই", "সাতানব্বই", "আটানব্বই", "নিরানব্বই"
+      ];
+      let parts = [];
+      const crore = Math.floor(num / 10000000); num %= 10000000;
+      const lakh = Math.floor(num / 100000); num %= 100000;
+      const thousand = Math.floor(num / 1000); num %= 1000;
+      const hundred = Math.floor(num / 100);
+      const rest = num % 100;
+      if (crore > 0) parts.push(`${ones[crore]} কোটি`);
+      if (lakh > 0) parts.push(`${ones[lakh]} লক্ষ`);
+      if (thousand > 0) parts.push(`${ones[thousand]} হাজার`);
+      if (hundred > 0) parts.push(`${ones[hundred]} শত`);
+      if (rest > 0) parts.push(`${ones[rest]}`);
+      return `${parts.join(" ")} টাকা মাত্র`.trim();
+    }
+
+    function formatCustomDate(d = new Date()) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = months[d.getMonth()];
+      const year = d.getFullYear();
+      let hours = d.getHours();
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
+      return `${day} ${month} ${year}, ${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
+    }
+
+    function previewNote(value) {
+      const note = notesData.find(n => n.value === value);
+      if (!note) return;
+      const modal = document.getElementById("imageModal");
+      document.getElementById("modalMedia").innerHTML = `<img src="${note.img}" alt="৳${note.value}" class="w-full rounded-lg object-contain" onerror="this.outerHTML=\`${createFallbackSVG(note, true).replace(/"/g, '&quot;')}\`" />`;
+      document.getElementById("modalCaption").innerText = `৳ ${value} Note`;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeImageModal() {
+      const modal = document.getElementById("imageModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function requestResetAll() {
+      const { grandTotal } = getCurrentBreakdown();
+      if (grandTotal === 0) {
+        showToast("Already empty", "warn");
+        return;
+      }
+      openConfirmPopup("Reset Calculation", "Clear all note counts and bKash, Nagad & Rocket balances?", () => {
+        document.querySelectorAll(".note-input[data-value]").forEach(input => input.value = "");
+        WALLETS.forEach(w => {
+          const input = document.getElementById(`wallet-${w.key}`);
+          if (input) input.value = "";
+        });
+        clearDraftBackup();
+        calculate(false);
+        showToast("Reset complete");
+      }, "Reset");
+    }
+
+    function openSaveModal() {
+      const { grandTotal } = getCurrentBreakdown();
+      if (grandTotal === 0) {
+        showToast("Enter note or wallet balance", "warn");
+        return;
+      }
+      document.getElementById("recordTitleInput").value = "";
+      const modal = document.getElementById("saveModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => document.getElementById("recordTitleInput").focus(), 50);
+    }
+    function closeSaveModal() {
+      const modal = document.getElementById("saveModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    function confirmSaveRecord() {
+      const { breakdown, cashTotal, wallets, walletTotal, grandTotal, totalNotes } = getCurrentBreakdown();
+      if (grandTotal === 0) return;
+      const title = document.getElementById("recordTitleInput").value.trim() || "cash";
+      const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      history.unshift({
+        id: Date.now(),
+        title,
+        date: formatCustomDate(new Date()),
+        cashTotal,
+        wallets,
+        walletTotal,
+        grandTotal,
+        totalNotes,
+        breakdown
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+      clearDraftBackup();
+      closeSaveModal();
+      showToast("Saved!");
+    }
+
+    function openHistoryScreen() {
+      renderHistory();
+      const screen = document.getElementById("historyScreen");
+      screen.classList.remove("hidden");
+      screen.classList.add("flex");
+    }
+    function closeHistoryScreen() {
+      const screen = document.getElementById("historyScreen");
+      screen.classList.add("hidden");
+      screen.classList.remove("flex");
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const totalAmountSum = history.reduce((acc, item) => acc + (Number(item.grandTotal) || 0), 0);
+      document.getElementById("summaryCount").innerText = `${history.length} Records`;
+      document.getElementById("summaryAmount").innerText = `৳${formatNumber(totalAmountSum)}`;
+
+      if (history.length === 0) {
+        list.innerHTML = `<div class="bg-[#121330] rounded-2xl p-8 text-center text-slate-400 text-sm border border-purple-500/30">No saved records yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = history.map(item => {
+        const w = item.wallets || {};
+        const walletChips = WALLETS
+          .filter(x => (w[x.key] || 0) > 0)
+          .map(x => `<span class="text-xs bg-amber-500/15 text-amber-200 border border-amber-400/30 px-2.5 py-1 rounded-md font-semibold">${x.label}: ৳${formatNumber(w[x.key])}</span>`)
+          .join("");
+
+        return `
+          <div class="bg-[#121330] rounded-2xl p-4 shadow-md border border-cyan-500/30">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-white text-base leading-snug">${escapeHTML(item.title)}</div>
+                <div class="text-xs text-cyan-300/80 mt-0.5">${escapeHTML(item.date)}</div>
+                <div class="text-base font-extrabold text-lime-300 mt-1.5">Total: ৳${formatNumber(item.grandTotal)}</div>
+                <div class="text-xs font-medium text-fuchsia-200 mt-1">কথায়: ${numberToBanglaWords(item.grandTotal)}</div>
+              </div>
+              <div class="flex items-center gap-2 pt-0.5 shrink-0">
+                <button onclick="openShareRecord(${item.id})" type="button" title="Share" class="p-1.5 text-cyan-300 hover:bg-cyan-500/20 rounded-full active:scale-95 transition">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                  </svg>
+                </button>
+                <button onclick="requestDeleteRecord(${item.id})" type="button" title="Delete" class="p-1.5 text-pink-400 hover:bg-pink-500/20 rounded-full active:scale-95 transition">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+                <button onclick="toggleExpand(${item.id})" type="button" title="Details" class="p-1.5 text-slate-300 hover:bg-white/10 rounded-full active:scale-95 transition">
+                  <svg id="chevron-${item.id}" class="w-5 h-5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="details-${item.id}" class="hidden mt-3 pt-3 border-t border-white/10 space-y-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${(item.breakdown || []).map(b => `
+                  <span class="text-xs bg-white/10 text-cyan-200 px-2.5 py-1 rounded-md font-semibold">
+                    ৳${b.denom} × ${b.count} = ৳${formatNumber(b.subtotal)}
+                  </span>
+                `).join("")}
+                ${walletChips}
+              </div>
+              <div class="flex justify-between items-center pt-1">
+                <span class="text-xs text-slate-400 font-medium">${item.totalNotes || 0} Notes</span>
+                <button onclick="loadRecord(${item.id})" type="button" class="text-xs font-bold text-slate-950 bg-lime-400 hover:bg-lime-300 px-3 py-1 rounded-md transition">
+                  Load
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleExpand(id) {
+      const details = document.getElementById(`details-${id}`);
+      const chevron = document.getElementById(`chevron-${id}`);
+      if (!details) return;
+      const isHidden = details.classList.contains("hidden");
+      details.classList.toggle("hidden", !isHidden);
+      chevron.classList.toggle("rotate-180", isHidden);
+    }
+
+    function loadRecord(id) {
+      const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const item = history.find(h => h.id === id);
+      if (!item) return;
+      document.querySelectorAll(".note-input[data-value]").forEach(input => input.value = "");
+      (item.breakdown || []).forEach(b => {
+        const input = document.querySelector(`.note-input[data-value="${b.denom}"]`);
+        if (input) input.value = b.count;
+      });
+      const w = item.wallets || {};
+      WALLETS.forEach(x => {
+        const input = document.getElementById(`wallet-${x.key}`);
+        if (input) input.value = w[x.key] > 0 ? w[x.key] : "";
+      });
+      calculate(true);
+      closeHistoryScreen();
+      showToast("Loaded");
+    }
+
+    function requestDeleteRecord(id) {
+      openConfirmPopup("Delete Record", "This saved calculation will be permanently deleted.", () => {
+        let history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        history = history.filter(h => h.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        renderHistory();
+        showToast("Deleted");
+      }, "Delete");
+    }
+
+    function buildExportRows(breakdown, wallets) {
+      const rows = breakdown.map(b => ({
+        label: `৳ ${formatNumber(b.denom)}`,
+        qty: formatNumber(b.count),
+        amount: b.subtotal
+      }));
+      WALLETS.forEach(w => {
+        const val = Number(wallets?.[w.key] || 0);
+        if (val > 0) rows.push({ label: w.label, qty: "—", amount: val });
+      });
+      return rows;
+    }
+
+    function openA4Modal(title, date, grandTotal, totalNotes, breakdown, wallets = {}) {
+      const rows = buildExportRows(breakdown, wallets);
+      currentExportPayload = { title, date, grandTotal, totalNotes, breakdown, wallets, rows };
+
+      document.getElementById('a4Title').textContent = title || 'Cash';
+      document.getElementById('a4Date').textContent = date;
+      document.getElementById('a4TotalNotes').textContent = `${formatNumber(totalNotes)} pcs`;
+      document.getElementById('a4GrandTotal').textContent = `৳ ${formatNumber(grandTotal)}`;
+      document.getElementById('a4Words').textContent = numberToBanglaWords(grandTotal);
+
+      document.getElementById('a4TableBody').innerHTML = rows.map((r, i) => `
+        <tr class="${i % 2 === 0 ? 'bg-white' : 'bg-purple-50/60'}">
+          <td class="py-2.5 px-4 font-bold text-purple-900">${escapeHTML(r.label)}</td>
+          <td class="py-2.5 px-4 text-center font-semibold text-slate-700">${escapeHTML(r.qty)}</td>
+          <td class="py-2.5 px-4 text-right font-extrabold text-cyan-800">৳ ${formatNumber(r.amount)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('a4ExportModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeA4Modal() {
+      document.getElementById('a4ExportModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function openShareCurrent() {
+      const { breakdown, wallets, grandTotal, totalNotes } = getCurrentBreakdown();
+      if (grandTotal === 0) {
+        showToast("Nothing to share", "warn");
+        return;
+      }
+      openA4Modal("Cash", formatCustomDate(new Date()), grandTotal, totalNotes, breakdown, wallets);
+    }
+
+    function openShareRecord(id) {
+      const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const item = history.find(h => h.id === id);
+      if (!item) return;
+      openA4Modal(item.title, item.date, item.grandTotal, item.totalNotes, item.breakdown || [], item.wallets || {});
+    }
+
+    async function captureA4Canvas() {
+      const sheet = document.getElementById('a4Sheet');
+      if (typeof html2canvas === 'undefined') {
+        showToast('Export unavailable', 'error');
+        return null;
+      }
+      const clone = sheet.cloneNode(true);
+      clone.style.position = 'fixed';
+      clone.style.left = '-9999px';
+      clone.style.top = '0';
+      clone.style.width = '794px';
+      clone.style.maxWidth = 'none';
+      clone.style.height = 'auto';
+      clone.style.minHeight = '0';
+      clone.style.overflow = 'visible';
+      clone.style.margin = '0';
+      document.body.appendChild(clone);
+
+      try {
+        return await html2canvas(clone, {
+          scale: 2,
+          width: 794,
+          windowWidth: 794,
+          height: clone.scrollHeight,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          logging: false
+        });
+      } finally {
+        document.body.removeChild(clone);
+      }
+    }
+
+    async function downloadA4Image(format = 'png') {
+      const canvas = await captureA4Canvas();
+      if (!canvas) return;
+      const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const ext = format === 'jpeg' ? 'jpg' : 'png';
+      const safeTitle = (currentExportPayload?.title || 'cash').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const link = document.createElement('a');
+      link.download = `${safeTitle}.${ext}`;
+      link.href = canvas.toDataURL(mime, 0.95);
+      link.click();
+      showToast(`Saved ${ext.toUpperCase()}`);
+    }
+
+    async function shareA4Image() {
+      const canvas = await captureA4Canvas();
+      if (!canvas) return;
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], 'cash_calculation.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: currentExportPayload?.title || 'Cash Calculation',
+              files: [file]
+            });
+          } catch (_) {}
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'cash_calculation.png';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Image saved');
+        }
+      }, 'image/png', 0.95);
+    }
+
+    function shareA4TextOnly() {
+      if (!currentExportPayload) return;
+      const { title, date, grandTotal, totalNotes, breakdown, wallets } = currentExportPayload;
+      const lines = [`*${title}* (${date})`, "----------------"];
+      breakdown.forEach(b => lines.push(`৳${b.denom} × ${b.count} = ৳${formatNumber(b.subtotal)}`));
+      WALLETS.forEach(w => {
+        const val = Number(wallets?.[w.key] || 0);
+        if (val > 0) lines.push(`${w.label}: ৳${formatNumber(val)}`);
+      });
+      lines.push("----------------");
+      lines.push(`Total Notes: ${formatNumber(totalNotes)}`);
+      lines.push(`Total: ৳${formatNumber(grandTotal)}`);
+      lines.push(`কথায়: ${numberToBanglaWords(grandTotal)}`);
+      navigator.clipboard.writeText(lines.join("\n"));
+      showToast("Copied");
+    }
+
+    function escapeHTML(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!confirmPopupModal.classList.contains('hidden')) closeConfirmPopup();
+        if (!document.getElementById('a4ExportModal').classList.contains('hidden')) closeA4Modal();
+        if (!scannerModal.classList.contains('hidden')) closeScanner();
+        if (!qrModal.classList.contains('hidden')) closePopup();
+        closeSidebar();
+      }
+    });
+
+    loadQrState();
+    initCashApp();
+    const savedApp = (() => {
+      try { return localStorage.getItem(ACTIVE_APP_KEY) || 'qr'; } catch (_) { return 'qr'; }
+    })();
+    switchApp(savedApp);
+  </script>
+</body>
+</html>
