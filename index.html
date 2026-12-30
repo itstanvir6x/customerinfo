@@ -3,663 +3,438 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Customer Tracker — Tanvir Sheikh</title>
+  <title>Parcel Check — Tanvir Sheikh</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #030712;
-      background-image:
-        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.14), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.14), transparent 36%),
-        radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.08), transparent 40%);
-      background-attachment: fixed;
-    }
-    .glass {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-    }
-    .neon-cyan { box-shadow: 0 0 18px rgba(34, 211, 238, 0.22); }
-    .neon-amber { box-shadow: 0 0 18px rgba(245, 158, 11, 0.22); }
-    .neon-rose { box-shadow: 0 0 18px rgba(244, 63, 94, 0.22); }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body { font-family: 'Inter', sans-serif; background: #050811; }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col">
 
-  <!-- Sticky Header -->
-  <header class="glass border-b border-white/10 sticky top-0 z-30 shadow-2xl">
-    <div class="max-w-6xl mx-auto px-4 py-3 space-y-3">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <!-- Inline Pathao SVG Logo -->
-          <div class="px-2.5 py-1.5 rounded-xl bg-white shadow-md shrink-0 flex items-center gap-1.5">
-            <svg width="20" height="20" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="px-2 py-1 rounded-lg bg-white flex items-center gap-1.5 shrink-0">
+            <svg width="16" height="16" viewBox="0 0 40 40" fill="none" aria-hidden="true">
               <circle cx="20" cy="20" r="20" fill="#E83330"/>
               <path d="M13 29V11H21.2C25.1 11 27.5 13.1 27.5 16.6C27.5 20.1 25.1 22.2 21.2 22.2H17.2V29H13ZM17.2 18.8H20.8C22.4 18.8 23.3 18 23.3 16.6C23.3 15.2 22.4 14.4 20.8 14.4H17.2V18.8Z" fill="white"/>
             </svg>
-            <span class="text-[#E83330] font-extrabold text-sm tracking-tight leading-none">Pathao</span>
+            <span class="text-[#E83330] font-extrabold text-xs leading-none">Pathao</span>
           </div>
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-purple-300 bg-clip-text text-transparent truncate">
-              Customer Tracker Pro
-            </h1>
-            <p class="text-[11px] text-slate-400 truncate">Smart Hold Detection & Bulk Auto-Add</p>
+            <h1 class="text-sm font-extrabold text-white truncate">Instant Parcel Check</h1>
+            <p class="text-[11px] text-slate-400 truncate">1 Phone = 1 Entry • New vs Old Check</p>
           </div>
         </div>
 
-        <button onclick="openAddModal()" class="shrink-0 px-3.5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 transition neon-cyan">
-          + Add Customer
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openBulk()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
+            Bulk Import
+          </button>
+          <button onclick="openAdd()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition">
+            + Add
+          </button>
+        </div>
       </div>
 
-      <!-- Search Bar -->
+      <!-- Instant Check Input -->
       <div class="relative">
         <input
-          id="searchInput"
+          id="checkInput"
           type="text"
-          placeholder="Live search: নাম, নাম্বার, ঠিকানা বা স্ট্যাটাস লিখো..."
-          oninput="renderCards()"
-          class="w-full px-4 py-2.5 pr-16 text-sm bg-slate-950/80 border border-white/10 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition"
+          oninput="render()"
+          placeholder="Parcel neyar somoy number / name / address likhe check koro..."
+          class="w-full px-3.5 py-2.5 pr-20 text-sm bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400"
         />
-        <span id="countBadge" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+        <span id="totalBadge" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700">
           0
         </span>
       </div>
 
-      <!-- Filter Chips -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <button data-filter="ALL" onclick="setFilter('ALL')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
-        <button data-filter="ভালো / দ্রুত নেয়" onclick="setFilter('ভালো / দ্রুত নেয়')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
-        <button data-filter="নরমাল" onclick="setFilter('নরমাল')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
-        <button data-filter="ঘুরায় / দেরি করে" onclick="setFilter('ঘুরায় / দেরি করে')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
-        <button data-filter="রিটার্ন / সমস্যা" onclick="setFilter('রিটার্ন / সমস্যা')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
-      </div>
+      <!-- Live Match Banner -->
+      <div id="liveBanner" class="hidden rounded-xl px-3.5 py-2.5 text-xs border"></div>
     </div>
   </header>
 
-  <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
-    <!-- Quick Stats -->
-    <div id="statsBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-
-    <!-- Customer Cards Grid -->
-    <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-
-    <!-- Empty Message -->
-    <div id="emptyMsg" class="hidden py-16 text-center text-slate-400 text-sm glass border border-dashed border-white/15 rounded-2xl">
-      কোনো কাস্টমার পাওয়া যায়নি। <span class="text-cyan-400 font-semibold">+ Add Customer</span> বাটনে ক্লিক করে নতুন তথ্য বা Bulk Import করো।
+  <!-- Main List -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-4 flex-1">
+    <div id="listBox" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    <div id="emptyBox" class="hidden py-14 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-2xl">
+      Kono entry nai.
     </div>
   </main>
 
-  <!-- Bulk Import Modal -->
-  <div id="bulkModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if(event.target === this) closeBulkModal()">
-    <div class="glass border border-purple-400/30 rounded-2xl shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-extrabold text-white">⚡ Bulk Auto-Import</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Name, Mobile, Address পেস্ট করো — অটো আলাদা হবে। লেখায় <span class="text-amber-300 font-semibold">ON HOLD</span> থাকলে অটোমেটিক <span class="text-amber-300 font-semibold">ঘুরায় / দেরি করে</span> সেভ হবে।</p>
+  <!-- Add / Edit Modal -->
+  <div id="addModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this)closeAdd()">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="addTitle" class="text-base font-bold text-white">Add Customer</h2>
+        <button onclick="closeAdd()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveEntry(event)" class="space-y-3">
+        <input type="hidden" id="editPhoneKey" />
+        <input id="fName" required placeholder="Name" class="w-full px-3 py-2 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white" />
+        <input id="fPhone" required placeholder="Mobile (01XXXXXXXXX)" class="w-full px-3 py-2 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white" />
+        <input id="fAddr" required placeholder="Address" class="w-full px-3 py-2 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white" />
+        <select id="fStatus" class="w-full px-3 py-2 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white">
+          <option value="REGULAR">REGULAR (Bhalo / Age disi)</option>
+          <option value="HOLD">HOLD / GHURAY</option>
+          <option value="RETURN">RETURN / RISK</option>
+        </select>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAdd()" class="px-3.5 py-2 text-xs font-semibold bg-slate-800 rounded-xl">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-xs font-bold bg-cyan-400 text-slate-950 rounded-xl">Save</button>
         </div>
-        <button onclick="closeBulkModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bulk Paste -> Part-by-Part Review Modal -->
+  <div id="bulkModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this)closeBulk()">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="bulkTitle" class="text-base font-bold text-white">Step 1: Paste Bulk Info</h2>
+          <p id="bulkSub" class="text-[11px] text-slate-400">Name, Mobile, Address paste koro—tarpor ek ek kore edit o status select korbe.</p>
+        </div>
+        <button onclick="closeBulk()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
       </div>
 
-      <textarea
-        id="bulkInput"
-        rows="9"
-        placeholder="উদাহরণ:&#10;Nawaz&#10;01632477666&#10;সিলেট সদর থেকেই রিসিভ করবেন&#10;&#10;Ahmed Kamran Noor&#10;01330726940&#10;Sentar Point Kumarpara, Sylhet&#10;ON HOLD"
-        class="w-full px-3.5 py-3 text-xs sm:text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 font-mono"
-      ></textarea>
+      <!-- Step 1: Paste Box -->
+      <div id="bulkStep1" class="p-5 space-y-3 overflow-y-auto">
+        <textarea
+          id="bulkText"
+          rows="10"
+          placeholder="Nawaz&#10;01632477666&#10;সিলেট সদর থেকেই রিসিভ করবেন&#10;&#10;Ahmed Kamran Noor&#10;01330726940&#10;Sentar Point Kumarpara, Sylhet"
+          class="w-full px-3.5 py-3 text-xs sm:text-sm bg-slate-950 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:border-amber-400"
+        ></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeBulk()" class="px-4 py-2 text-xs font-semibold bg-slate-800 rounded-xl">Cancel</button>
+          <button onclick="parseToReview()" class="px-4 py-2 text-xs font-bold bg-amber-400 text-slate-950 rounded-xl hover:bg-amber-300">
+            Next: Review & Select →
+          </button>
+        </div>
+      </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-          <input id="bulkAutoHold" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded" />
-          <span>সবগুলোকে <strong class="text-amber-300">ON HOLD (ঘুরায়)</strong> হিসেবে মার্ক করো</span>
-        </label>
-
-        <div class="flex items-center gap-2 ml-auto">
-          <button type="button" onclick="closeBulkModal()" class="px-4 py-2 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl">Cancel</button>
-          <button type="button" onclick="processBulkImport()" class="px-5 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-purple-400 to-cyan-400 hover:from-purple-300 hover:to-cyan-300 rounded-xl transition">
-            Auto Save All
+      <!-- Step 2: Part-by-Part Review & Edit Form -->
+      <div id="bulkStep2" class="hidden flex-col flex-1 overflow-hidden">
+        <div id="reviewList" class="p-4 space-y-3 overflow-y-auto flex-1"></div>
+        <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between gap-2 shrink-0">
+          <button onclick="backToStep1()" class="px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-200">
+            ← Back
+          </button>
+          <button onclick="commitReview()" class="px-5 py-2 text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-xl">
+            Save All
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Customer Detail Popup Modal -->
-  <div id="detailModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-40" onclick="if(event.target === this) closeDetailModal()">
-    <div class="glass border border-white/15 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <span id="dTag" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2"></span>
-          <h2 id="dName" class="text-xl font-extrabold text-white"></h2>
-        </div>
-        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2 rounded-xl text-xs font-bold shadow-xl"></div>
 
-      <div class="space-y-3 bg-slate-950/75 border border-white/10 rounded-xl p-4 text-sm">
-        <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Phone Number</div>
-          <a id="dPhone" href="#" class="text-cyan-400 font-bold hover:underline"></a>
-        </div>
-        <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Address / Area</div>
-          <div id="dAddress" class="text-slate-200 mt-0.5"></div>
-        </div>
-        <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Status / Notes (কেমন নেয়)</div>
-          <div id="dNotes" class="text-slate-300 mt-0.5 whitespace-pre-line"></div>
-        </div>
-        <div id="dHoldCountWrap" class="hidden pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
-          <span class="text-amber-300 font-semibold">⚠️ Hold Count</span>
-          <div class="flex items-center gap-2">
-            <span id="dHoldCount" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-bold"></span>
-            <button onclick="resetHoldCount()" class="px-2.5 py-0.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-400/40 font-bold transition">
-              Reset Hold
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quick Status Change Buttons -->
-      <div class="space-y-1.5">
-        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Quick Status Change</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="quickStatus('ভালো / দ্রুত নেয়')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">✓ ভালো / দ্রুত নেয়</button>
-          <button onclick="quickStatus('নরমাল')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition">• নরমাল</button>
-          <button onclick="quickStatus('ঘুরায় / দেরি করে')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">⚠ ঘুরায় / ON HOLD</button>
-          <button onclick="quickStatus('রিটার্ন / সমস্যা')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">✕ রিটার্ন / সমস্যা</button>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <a id="dCallBtn" href="#" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
-          Call Now
-        </a>
-        <div class="flex items-center gap-2">
-          <button id="dEditBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-white/10 transition">Edit</button>
-          <button id="dDeleteBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition">Delete</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Add / Edit Customer Modal -->
-  <div id="formModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if(event.target === this) closeFormModal()">
-    <div class="glass border border-white/15 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 id="formTitle" class="text-lg font-extrabold text-white">Add Customer</h2>
-        <button onclick="closeFormModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-
-      <!-- Bulk Import Trigger inside Add Customer Modal -->
-      <div id="bulkTriggerBox" class="p-3 rounded-xl bg-purple-500/10 border border-purple-400/30 flex items-center justify-between gap-3">
-        <div class="text-xs text-purple-100 leading-snug">
-          <div class="font-bold text-purple-200">অনেকগুলো একসাথে যোগ করবে?</div>
-          <div class="text-[11px] text-slate-300">Name, Mobile, Address পেস্ট করে অটো সেভ করো</div>
-        </div>
-        <button type="button" onclick="openBulkFromAdd()" class="shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg bg-purple-500/30 hover:bg-purple-500/45 text-purple-100 border border-purple-400/50 transition">
-          ⚡ Bulk Import
-        </button>
-      </div>
-
-      <form id="customerForm" onsubmit="saveCustomer(event)" class="space-y-3.5">
-        <input type="hidden" id="editId" />
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Customer Name</label>
-          <input type="text" id="fName" required placeholder="e.g. Nawaz" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Phone Number</label>
-          <input type="text" id="fPhone" required placeholder="e.g. 016XXXXXXXX" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Address / Area</label>
-          <input type="text" id="fAddress" required placeholder="e.g. Kumarpara, Sylhet" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
-        </div>
-        <div class="grid grid-cols-3 gap-2.5">
-          <div class="col-span-2">
-            <label class="block text-xs font-medium text-slate-300 mb-1">কেমন নেয় (Status)</label>
-            <select id="fTag" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400">
-              <option value="ভালো / দ্রুত নেয়">ভালো / দ্রুত নেয় (Fast)</option>
-              <option value="নরমাল">নরমাল (Normal)</option>
-              <option value="ঘুরায় / দেরি করে">ঘুরায় / দেরি করে (ON HOLD)</option>
-              <option value="রিটার্ন / সমস্যা">রিটার্ন / সমস্যা (Risk)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-amber-300 mb-1">Hold Count</label>
-            <input type="number" id="fHoldCount" min="0" value="0" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-amber-400" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Notes (ঐচ্ছিক)</label>
-          <textarea id="fNotes" rows="2" placeholder="যেমন: কল দিলেই রিসিভ করে, ON HOLD ছিল..." class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeFormModal()" class="px-4 py-2 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl">Cancel</button>
-          <button type="submit" class="px-5 py-2 text-xs font-bold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-xl">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Confirm Delete Modal -->
-  <div id="confirmModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="glass border border-white/15 rounded-2xl shadow-2xl max-w-xs w-full p-5 space-y-4">
-      <div>
-        <h3 class="text-base font-bold text-white">Delete Customer?</h3>
-        <p id="confirmMsg" class="text-xs text-slate-400 mt-1"></p>
-      </div>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeConfirm()" class="px-4 py-2 text-xs font-semibold text-slate-300 bg-slate-800 rounded-xl">Cancel</button>
-        <button id="confirmYesBtn" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl">Yes, Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <footer class="text-center text-[11px] text-slate-500 py-5 border-t border-white/5">
-    © Tanvir Sheikh
-  </footer>
+  <footer class="text-center text-[11px] text-slate-600 py-4">© Tanvir Sheikh</footer>
 
   <script>
-    const STORAGE_KEY = 'tanvir_customer_tracker_v2';
+    const KEY = 'pathao_unique_customers_v1';
+    let data = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let reviewItems = [];
 
-    const defaultCustomers = [
-      { id: 1, name: 'Nawaz', phone: '01632477666', address: 'সিলেট সদর থেকেই রিসিভ করবেন', tag: 'নরমাল', notes: 'নতুন অর্ডার', holdCount: 0 },
-      { id: 2, name: 'Ahmed Kamran Noor', phone: '01330726940', address: 'Sentar Point Kumarpara, Sylhet Sadar, Sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল — ঘুরায় / দেরি করে', holdCount: 1 },
-      { id: 3, name: 'Mahbub Ahmed', phone: '01762917317', address: 'Charadigirpar, showdagor tula. jame mosjid, Bangladesh', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল (একাধিক পার্সেল)', holdCount: 2 },
-      { id: 4, name: 'Forhad', phone: '01878630050', address: 'kumarpara manekferi road সিলেট সদর থানা,sylhet,Sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
-      { id: 5, name: 'জিহাদ', phone: '01759570919', address: 'Sawdagortula,sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
-      { id: 6, name: 'মোহাম্মদ বিপ্লব', phone: '01741987295', address: 'সিলেট ঝর্ণার পার সুন্নাতুল্লাহ,', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
-      { id: 7, name: 'joli begum', phone: '01758152867', address: 'shylhet, kumar para ,sodagor tula , thana kotuliya thana shylhet town', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
-      { id: 8, name: 'Kamrul Jaman', phone: '01886671569', address: '৩৩ নং বাসা সওদাগর টূলা সিলেট সিলেট জেলা, Sylhet Sadar, Sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 }
-    ];
+    const norm = p => String(p || '').replace(/\D/g, '');
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
-    let customers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultCustomers;
-    let activeFilter = 'ALL';
-    let activeDetailId = null;
-    let pendingDeleteId = null;
-
-    function persist() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(data));
     }
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
-    }
-
-    function normalizePhone(p) {
-      return String(p || '').replace(/\D/g, '');
-    }
-
-    function showToast(msg, type = 'success') {
-      const colors = {
-        success: 'bg-emerald-500 text-slate-950',
-        error: 'bg-rose-500 text-white',
-        warning: 'bg-amber-400 text-slate-950',
-        info: 'bg-slate-800 text-white border border-white/15'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+    function toast(msg, cls = 'bg-emerald-400 text-slate-950') {
+      const el = document.getElementById('toast');
+      el.className = `fixed bottom-4 right-4 z-50 px-4 py-2 rounded-xl text-xs font-bold shadow-xl ${cls}`;
       el.textContent = msg;
-      document.getElementById('toastContainer').appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; setTimeout(() => el.remove(), 300); }, 2500);
+      el.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    function getTagMeta(tag) {
-      if (tag === 'ভালো / দ্রুত নেয়') return {
-        badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35',
-        card: 'border-emerald-500/20 hover:border-emerald-400/60',
-        bar: 'from-emerald-400 to-cyan-400'
-      };
-      if (tag === 'ঘুরায় / দেরি করে') return {
-        badge: 'bg-amber-500/20 text-amber-300 border border-amber-400/45',
-        card: 'border-amber-500/35 hover:border-amber-400/80 neon-amber',
-        bar: 'from-amber-400 to-orange-500'
-      };
-      if (tag === 'রিটার্ন / সমস্যা') return {
-        badge: 'bg-rose-500/20 text-rose-300 border border-rose-400/45',
-        card: 'border-rose-500/35 hover:border-rose-400/80 neon-rose',
-        bar: 'from-rose-500 to-pink-500'
-      };
-      return {
-        badge: 'bg-sky-500/15 text-sky-300 border border-sky-400/35',
-        card: 'border-white/10 hover:border-cyan-400/60',
-        bar: 'from-cyan-400 to-blue-500'
-      };
+    function badgeStyle(st) {
+      if (st === 'HOLD') return 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+      if (st === 'RETURN') return 'bg-rose-500/20 text-rose-300 border-rose-400/40';
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30';
     }
 
-    function setFilter(f) {
-      activeFilter = f;
-      renderCards();
-    }
+    function render() {
+      const q = document.getElementById('checkInput').value.trim().toLowerCase();
+      const qDigits = norm(q);
 
-    function renderStatsAndFilters() {
-      const counts = {
-        ALL: customers.length,
-        'ভালো / দ্রুত নেয়': customers.filter(c => c.tag === 'ভালো / দ্রুত নেয়').length,
-        'নরমাল': customers.filter(c => c.tag === 'নরমাল').length,
-        'ঘুরায় / দেরি করে': customers.filter(c => c.tag === 'ঘুরায় / দেরি করে').length,
-        'রিটার্ন / সমস্যা': customers.filter(c => c.tag === 'রিটার্ন / সমস্যা').length
-      };
-
-      const labels = {
-        ALL: `সব (${counts.ALL})`,
-        'ভালো / দ্রুত নেয়': `ভালো (${counts['ভালো / দ্রুত নেয়']})`,
-        'নরমাল': `নরমাল (${counts['নরমাল']})`,
-        'ঘুরায় / দেরি করে': `⚠ ঘুরায়/HOLD (${counts['ঘুরায় / দেরি করে']})`,
-        'রিটার্ন / সমস্যা': `রিটার্ন (${counts['রিটার্ন / সমস্যা']})`
-      };
-
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        const key = btn.dataset.filter;
-        btn.textContent = labels[key];
-        const isActive = activeFilter === key;
-        btn.className = `filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border transition ${
-          isActive
-            ? 'bg-cyan-400 text-slate-950 border-cyan-300 shadow-lg shadow-cyan-500/20'
-            : 'bg-slate-900/70 text-slate-300 border-white/10 hover:border-white/25'
-        }`;
+      const matches = data.filter(c => {
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.address.toLowerCase().includes(q) ||
+          (qDigits.length >= 3 && norm(c.phone).includes(qDigits))
+        );
       });
 
-      document.getElementById('statsBar').innerHTML = `
-        <div class="glass border border-white/10 rounded-2xl p-3">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">মোট কাস্টমার</div>
-          <div class="text-xl font-extrabold text-white mt-0.5">${counts.ALL}</div>
-        </div>
-        <div class="glass border border-emerald-500/25 rounded-2xl p-3">
-          <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">ভালো / দ্রুত</div>
-          <div class="text-xl font-extrabold text-emerald-300 mt-0.5">${counts['ভালো / দ্রুত নেয়']}</div>
-        </div>
-        <div class="glass border border-amber-500/35 rounded-2xl p-3">
-          <div class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">ঘুরায় / ON HOLD</div>
-          <div class="text-xl font-extrabold text-amber-300 mt-0.5">${counts['ঘুরায় / দেরি করে']}</div>
-        </div>
-        <div class="glass border border-rose-500/30 rounded-2xl p-3">
-          <div class="text-[10px] uppercase tracking-wider text-rose-300 font-semibold">রিটার্ন / সমস্যা</div>
-          <div class="text-xl font-extrabold text-rose-300 mt-0.5">${counts['রিটার্ন / সমস্যা']}</div>
-        </div>
-      `;
-    }
+      document.getElementById('totalBadge').textContent = `${matches.length}/${data.length}`;
 
-    function renderCards() {
-      renderStatsAndFilters();
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      const filtered = customers.filter(c => {
-        const matchFilter = activeFilter === 'ALL' || c.tag === activeFilter;
-        const matchSearch = !q ||
-          (c.name || '').toLowerCase().includes(q) ||
-          (c.phone || '').toLowerCase().includes(q) ||
-          (c.address || '').toLowerCase().includes(q) ||
-          (c.tag || '').toLowerCase().includes(q) ||
-          (c.notes || '').toLowerCase().includes(q);
-        return matchFilter && matchSearch;
-      });
-
-      document.getElementById('countBadge').textContent = filtered.length;
-      document.getElementById('emptyMsg').classList.toggle('hidden', filtered.length > 0);
-
-      document.getElementById('cardsGrid').innerHTML = filtered.map(c => {
-        const meta = getTagMeta(c.tag);
-        const holdBadge = (c.holdCount && c.holdCount > 0)
-          ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-amber-400 text-slate-950">HOLD ×${c.holdCount}</span>`
-          : '';
-        return `
-          <div onclick="openDetailModal(${c.id})"
-            class="cursor-pointer relative overflow-hidden glass border ${meta.card} rounded-2xl p-4 transition duration-200 hover:-translate-y-0.5 group flex flex-col justify-between h-full">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${meta.bar} opacity-80"></div>
-            <div class="space-y-1.5 pt-1">
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="font-extrabold text-white text-base group-hover:text-cyan-300 transition break-words">${escapeHtml(c.name)}</h3>
-                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badge}">${escapeHtml(c.tag)}</span>
-              </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <p class="text-xs font-bold text-cyan-400 tracking-wide">${escapeHtml(c.phone)}</p>
-                ${holdBadge}
-              </div>
-              <p class="text-xs text-slate-300 break-words leading-relaxed">${escapeHtml(c.address)}</p>
-            </div>
-            <p class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-white/10 break-words">${escapeHtml(c.notes || 'কোনো নোট নেই')}</p>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openDetailModal(id) {
-      const c = customers.find(x => x.id === id);
-      if (!c) return;
-      activeDetailId = id;
-      const meta = getTagMeta(c.tag);
-      document.getElementById('dName').textContent = c.name;
-      const dTag = document.getElementById('dTag');
-      dTag.textContent = c.tag;
-      dTag.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2 ${meta.badge}`;
-      const dPhone = document.getElementById('dPhone');
-      dPhone.textContent = c.phone;
-      dPhone.href = `tel:${c.phone}`;
-      document.getElementById('dCallBtn').href = `tel:${c.phone}`;
-      document.getElementById('dAddress').textContent = c.address;
-      document.getElementById('dNotes').textContent = c.notes || 'কোনো নোট দেওয়া হয়নি।';
-
-      const wrap = document.getElementById('dHoldCountWrap');
-      if (c.holdCount && c.holdCount > 0) {
-        wrap.classList.remove('hidden');
-        document.getElementById('dHoldCount').textContent = `${c.holdCount} বার`;
+      const banner = document.getElementById('liveBanner');
+      if (qDigits.length >= 10) {
+        const found = data.find(c => norm(c.phone) === qDigits);
+        banner.classList.remove('hidden');
+        if (found) {
+          banner.className = 'rounded-xl px-3.5 py-2.5 text-xs border bg-amber-500/15 border-amber-400/40 text-amber-200 flex items-center justify-between gap-2';
+          banner.innerHTML = `<span><b>OLD / AGE DISI:</b> ${esc(found.name)} (${found.parcels}x parcel • ${found.status})</span><button onclick="bumpParcel('${norm(found.phone)}')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold">+1 Parcel</button>`;
+        } else {
+          banner.className = 'rounded-xl px-3.5 py-2.5 text-xs border bg-cyan-500/15 border-cyan-400/40 text-cyan-200 flex items-center justify-between gap-2';
+          banner.innerHTML = `<span><b>NOTUN CUSTOMER:</b> Ei number age entry nai.</span><button onclick="openAdd('${qDigits}')" class="px-2.5 py-1 rounded-lg bg-cyan-400 text-slate-950 font-bold">Quick Add</button>`;
+        }
       } else {
-        wrap.classList.add('hidden');
+        banner.classList.add('hidden');
       }
 
-      document.getElementById('dEditBtn').onclick = () => { closeDetailModal(); openEditModal(c.id); };
-      document.getElementById('dDeleteBtn').onclick = () => { closeDetailModal(); requestDelete(c.id); };
+      document.getElementById('emptyBox').classList.toggle('hidden', matches.length > 0);
+      document.getElementById('listBox').innerHTML = matches.map(c => `
+        <div class="bg-slate-900/90 border ${c.status === 'HOLD' ? 'border-amber-500/40' : c.status === 'RETURN' ? 'border-rose-500/40' : 'border-slate-800'} rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-white truncate">${esc(c.name)}</div>
+              <div class="text-xs font-semibold text-cyan-400">${esc(c.phone)}</div>
+            </div>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeStyle(c.status)}">${c.status}</span>
+          </div>
+          <div class="text-xs text-slate-300 break-words">${esc(c.address)}</div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-[11px]">
+            <span class="text-slate-400 font-semibold">Parcel: <b class="text-white">${c.parcels}x</b></span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="bumpParcel('${norm(c.phone)}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold">+1</button>
+              <button onclick="editEntry('${norm(c.phone)}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Edit</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
 
-      const m = document.getElementById('detailModal');
+    function bumpParcel(phoneKey) {
+      const c = data.find(x => norm(x.phone) === phoneKey);
+      if (!c) return;
+      c.parcels = (c.parcels || 1) + 1;
+      save();
+      render();
+      toast(`${c.name}: ${c.parcels}x parcel`);
+    }
+
+    function openAdd(prefillPhone = '') {
+      document.getElementById('addTitle').textContent = 'Add Customer';
+      document.getElementById('editPhoneKey').value = '';
+      document.getElementById('fName').value = '';
+      document.getElementById('fPhone').value = prefillPhone;
+      document.getElementById('fAddr').value = '';
+      document.getElementById('fStatus').value = 'REGULAR';
+      const m = document.getElementById('addModal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
 
-    function resetHoldCount() {
-      const c = customers.find(x => x.id === activeDetailId);
+    function editEntry(phoneKey) {
+      const c = data.find(x => norm(x.phone) === phoneKey);
       if (!c) return;
-      c.holdCount = 0;
-      persist();
-      renderCards();
-      openDetailModal(c.id);
-      showToast('Hold Count রিমুভ করা হয়েছে!', 'info');
+      document.getElementById('addTitle').textContent = 'Edit Customer';
+      document.getElementById('editPhoneKey').value = phoneKey;
+      document.getElementById('fName').value = c.name;
+      document.getElementById('fPhone').value = c.phone;
+      document.getElementById('fAddr').value = c.address;
+      document.getElementById('fStatus').value = c.status;
+      const m = document.getElementById('addModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
     }
 
-    function quickStatus(newTag) {
-      const c = customers.find(x => x.id === activeDetailId);
-      if (!c) return;
-      c.tag = newTag;
-      if (newTag === 'ঘুরায় / দেরি করে') {
-        c.holdCount = (c.holdCount || 0) + 1;
-      }
-      persist();
-      renderCards();
-      openDetailModal(c.id);
-      showToast(`স্ট্যাটাস "${newTag}" আপডেট হয়েছে!`, newTag === 'ঘুরায় / দেরি করে' ? 'warning' : 'success');
-    }
-
-    function closeDetailModal() {
-      const m = document.getElementById('detailModal');
+    function closeAdd() {
+      const m = document.getElementById('addModal');
       m.classList.add('hidden'); m.classList.remove('flex');
     }
 
-    function openBulkFromAdd() {
-      closeFormModal();
-      openBulkModal();
+    function saveEntry(e) {
+      e.preventDefault();
+      const oldKey = document.getElementById('editPhoneKey').value;
+      const name = document.getElementById('fName').value.trim();
+      const phone = document.getElementById('fPhone').value.trim();
+      const address = document.getElementById('fAddr').value.trim();
+      const status = document.getElementById('fStatus').value;
+      const key = norm(phone);
+      if (!key) return;
+
+      const idx = data.findIndex(x => norm(x.phone) === (oldKey || key));
+      if (idx !== -1) {
+        data[idx] = { ...data[idx], name, phone, address, status };
+        toast('Updated (1 entry kept)');
+      } else {
+        data.unshift({ name, phone, address, status, parcels: 1 });
+        toast('New customer saved');
+      }
+      save();
+      closeAdd();
+      render();
     }
 
-    function openBulkModal() {
-      document.getElementById('bulkInput').value = '';
+    // ---- Bulk Step 1 -> Step 2 (Part-by-Part Review) ----
+    function openBulk() {
+      document.getElementById('bulkText').value = '';
+      backToStep1();
       const m = document.getElementById('bulkModal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
 
-    function closeBulkModal() {
+    function closeBulk() {
       const m = document.getElementById('bulkModal');
       m.classList.add('hidden'); m.classList.remove('flex');
     }
 
-    function processBulkImport() {
-      const raw = document.getElementById('bulkInput').value.trim();
-      const forceHold = document.getElementById('bulkAutoHold').checked;
-      if (!raw) {
-        showToast('আগে টেক্সট পেস্ট করো!', 'error');
+    function backToStep1() {
+      document.getElementById('bulkTitle').textContent = 'Step 1: Paste Bulk Info';
+      document.getElementById('bulkSub').textContent = 'Name, Mobile, Address paste koro—tarpor ek ek kore edit o status select korbe.';
+      document.getElementById('bulkStep1').classList.remove('hidden');
+      document.getElementById('bulkStep2').classList.add('hidden');
+      document.getElementById('bulkStep2').classList.remove('flex');
+    }
+
+    function parseToReview() {
+      const raw = document.getElementById('bulkText').value.trim();
+      if (!raw) { toast('Age text paste koro!', 'bg-rose-500 text-white'); return; }
+
+      const blocks = raw.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
+      reviewItems = blocks.map((b, i) => {
+        const lines = b.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return null;
+        const pIdx = lines.findIndex(l => /01[3-9]\d{8}/.test(norm(l)));
+        const phone = pIdx !== -1
+          ? (norm(lines[pIdx]).match(/01[3-9]\d{8}/)?.[0] || norm(lines[pIdx]))
+          : norm(lines[1]);
+        const name = lines[0].replace(/^\d+\.\s*/, '').trim();
+        const address = lines.slice((pIdx !== -1 ? pIdx : 1) + 1).join(', ').trim() || '';
+        const existing = data.find(x => norm(x.phone) === phone && phone.length >= 10);
+
+        return {
+          id: i,
+          name,
+          phone,
+          address,
+          status: existing ? existing.status : 'REGULAR',
+          isOld: !!existing,
+          oldParcels: existing ? existing.parcels : 0
+        };
+      }).filter(Boolean);
+
+      if (!reviewItems.length) {
+        toast('Thik format-e info paoa jayni', 'bg-rose-500 text-white');
         return;
       }
 
-      const blocks = raw.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
-      let added = 0;
-      let updated = 0;
+      document.getElementById('bulkTitle').textContent = `Step 2: Review & Select (${reviewItems.length}ta)`;
+      document.getElementById('bulkSub').textContent = 'Prottekta check kore nije status select koro, lagle edit/remove koro.';
+      document.getElementById('bulkStep1').classList.add('hidden');
+      document.getElementById('bulkStep2').classList.remove('hidden');
+      document.getElementById('bulkStep2').classList.add('flex');
+      renderReview();
+    }
 
-      blocks.forEach(block => {
-        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-        if (lines.length < 2) return;
+    function renderReview() {
+      document.getElementById('reviewList').innerHTML = reviewItems.map((item, idx) => `
+        <div class="bg-slate-950 border ${item.isOld ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-400">#${idx + 1}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.isOld ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}">
+                ${item.isOld ? `OLD (${item.oldParcels}x age disi)` : 'NEW'}
+              </span>
+            </div>
+            <button onclick="removeReview(${idx})" class="text-[11px] font-semibold text-rose-400 hover:text-rose-300">Remove</button>
+          </div>
 
-        const blockUpper = block.toUpperCase();
-        const isHold = forceHold || blockUpper.includes('ON HOLD') || blockUpper.includes('HOLD') || block.includes('ঘুরায়');
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              value="${esc(item.name)}"
+              oninput="reviewItems[${idx}].name = this.value"
+              placeholder="Name"
+              class="px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-cyan-400"
+            />
+            <input
+              value="${esc(item.phone)}"
+              oninput="reviewItems[${idx}].phone = this.value"
+              placeholder="Mobile"
+              class="px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-cyan-400"
+            />
+          </div>
 
-        const phoneLineIdx = lines.findIndex(l => /01[3-9]\d{8}/.test(l.replace(/\D/g, '')));
-        let name = '';
-        let phone = '';
-        let address = '';
+          <input
+            value="${esc(item.address)}"
+            oninput="reviewItems[${idx}].address = this.value"
+            placeholder="Address"
+            class="w-full px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-cyan-400"
+          />
 
-        if (phoneLineIdx !== -1) {
-          const match = lines[phoneLineIdx].replace(/[-\s]/g, '').match(/01[3-9]\d{8}/);
-          phone = match ? match[0] : lines[phoneLineIdx];
-          name = lines[0].replace(/^\d+\.\s*/, '').trim();
-          address = lines.slice(phoneLineIdx + 1)
-            .filter(l => !/^on\s*hold$/i.test(l))
-            .join(', ')
-            .trim() || 'ঠিকানা দেওয়া হয়নি';
-        } else {
-          name = lines[0].replace(/^\d+\.\s*/, '').trim();
-          phone = lines[1];
-          address = lines.slice(2).join(', ').trim() || 'ঠিকানা দেওয়া হয়নি';
-        }
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[10px] text-slate-400 mr-1">Select:</span>
+            ${['REGULAR', 'HOLD', 'RETURN'].map(st => `
+              <button
+                type="button"
+                onclick="setReviewStatus(${idx}, '${st}')"
+                class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+                  item.status === st
+                    ? (st === 'HOLD' ? 'bg-amber-400 text-slate-950 border-amber-300' : st === 'RETURN' ? 'bg-rose-500 text-white border-rose-400' : 'bg-emerald-400 text-slate-950 border-emerald-300')
+                    : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                }"
+              >${st}</button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
 
-        const normPhone = normalizePhone(phone);
-        const existing = customers.find(c => normalizePhone(c.phone) === normPhone && normPhone.length >= 10);
+    function setReviewStatus(idx, st) {
+      reviewItems[idx].status = st;
+      renderReview();
+    }
 
-        if (existing) {
-          if (isHold) {
-            existing.tag = 'ঘুরায় / দেরি করে';
-            existing.holdCount = (existing.holdCount || 0) + 1;
-            existing.notes = existing.notes?.includes('ON HOLD')
-              ? existing.notes
-              : `${existing.notes ? existing.notes + ' | ' : ''}ON HOLD ছিল (ঘুরায়)`;
-          }
-          if (!existing.address || existing.address === 'ঠিকানা দেওয়া হয়নি') {
-            existing.address = address;
-          }
+    function removeReview(idx) {
+      reviewItems.splice(idx, 1);
+      if (!reviewItems.length) { backToStep1(); return; }
+      renderReview();
+    }
+
+    function commitReview() {
+      let added = 0, updated = 0;
+      reviewItems.forEach(item => {
+        const key = norm(item.phone);
+        if (!key) return;
+        const found = data.find(x => norm(x.phone) === key);
+        if (found) {
+          found.name = item.name.trim() || found.name;
+          found.address = item.address.trim() || found.address;
+          found.status = item.status;
+          found.parcels = (found.parcels || 1) + 1;
           updated++;
         } else {
-          customers.unshift({
-            id: Date.now() + Math.floor(Math.random() * 10000),
-            name: name || 'Unknown',
-            phone,
-            address,
-            tag: isHold ? 'ঘুরায় / দেরি করে' : 'নরমাল',
-            notes: isHold ? 'ON HOLD — Bulk import থেকে চিহ্নিত' : 'Bulk import থেকে যোগ করা হয়েছে',
-            holdCount: isHold ? 1 : 0
+          data.unshift({
+            name: item.name.trim() || 'Unknown',
+            phone: item.phone.trim(),
+            address: item.address.trim() || '-',
+            status: item.status,
+            parcels: 1
           });
           added++;
         }
       });
 
-      persist();
-      closeBulkModal();
-      renderCards();
-      showToast(`${added} জন নতুন যোগ ও ${updated} জন আপডেট হয়েছে!`, 'success');
+      save();
+      closeBulk();
+      render();
+      toast(`Saved! New: ${added} | Updated: ${updated}`);
     }
 
-    function openAddModal() {
-      document.getElementById('formTitle').textContent = 'Add Customer';
-      document.getElementById('customerForm').reset();
-      document.getElementById('editId').value = '';
-      document.getElementById('fHoldCount').value = 0;
-      document.getElementById('bulkTriggerBox').classList.remove('hidden');
-      const m = document.getElementById('formModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-
-    function openEditModal(id) {
-      const c = customers.find(x => x.id === id);
-      if (!c) return;
-      document.getElementById('formTitle').textContent = 'Edit Customer';
-      document.getElementById('editId').value = c.id;
-      document.getElementById('fName').value = c.name;
-      document.getElementById('fPhone').value = c.phone;
-      document.getElementById('fAddress').value = c.address;
-      document.getElementById('fTag').value = c.tag;
-      document.getElementById('fHoldCount').value = c.holdCount || 0;
-      document.getElementById('fNotes').value = c.notes || '';
-      document.getElementById('bulkTriggerBox').classList.add('hidden');
-      const m = document.getElementById('formModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-
-    function closeFormModal() {
-      const m = document.getElementById('formModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
-
-    function saveCustomer(e) {
-      e.preventDefault();
-      const editId = document.getElementById('editId').value;
-      const tag = document.getElementById('fTag').value;
-      const holdVal = Math.max(0, parseInt(document.getElementById('fHoldCount').value, 10) || 0);
-
-      const entry = {
-        id: editId ? Number(editId) : Date.now(),
-        name: document.getElementById('fName').value.trim(),
-        phone: document.getElementById('fPhone').value.trim(),
-        address: document.getElementById('fAddress').value.trim(),
-        tag,
-        notes: document.getElementById('fNotes').value.trim(),
-        holdCount: holdVal
-      };
-
-      customers = editId ? customers.map(x => x.id === Number(editId) ? entry : x) : [entry, ...customers];
-      persist();
-      closeFormModal();
-      renderCards();
-      showToast(editId ? 'আপডেট হয়েছে!' : 'নতুন কাস্টমার সেভ হয়েছে!', 'success');
-    }
-
-    function requestDelete(id) {
-      const c = customers.find(x => x.id === id);
-      pendingDeleteId = id;
-      document.getElementById('confirmMsg').textContent = `"${c ? c.name : 'Customer'}" ডিলিট হয়ে যাবে। নিশ্চিত?`;
-      const m = document.getElementById('confirmModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-
-    function closeConfirm() {
-      const m = document.getElementById('confirmModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-      pendingDeleteId = null;
-    }
-
-    document.getElementById('confirmYesBtn').onclick = () => {
-      if (pendingDeleteId !== null) {
-        customers = customers.filter(x => x.id !== pendingDeleteId);
-        persist();
-        renderCards();
-        showToast('ডিলিট করা হয়েছে।', 'info');
-      }
-      closeConfirm();
-    };
-
-    renderCards();
+    render();
   </script>
 </body>
 </html>
