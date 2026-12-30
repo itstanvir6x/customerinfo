@@ -3,246 +3,436 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Customer Notes — Tanvir Sheikh</title>
+  <title>Customer Tracker — Tanvir Sheikh</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #030712;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.14), transparent 36%),
+        radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.08), transparent 40%);
+      background-attachment: fixed;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .neon-cyan { box-shadow: 0 0 18px rgba(34, 211, 238, 0.22); }
+    .neon-amber { box-shadow: 0 0 18px rgba(245, 158, 11, 0.22); }
+    .neon-rose { box-shadow: 0 0 18px rgba(244, 63, 94, 0.22); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
+<body class="text-slate-100 min-h-screen flex flex-col">
 
-  <!-- Sticky Header + Stable Search Bar -->
-  <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+  <!-- Sticky Header -->
+  <header class="glass border-b border-white/10 sticky top-0 z-30 shadow-2xl">
     <div class="max-w-6xl mx-auto px-4 py-3 space-y-3">
-      <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0">
-          <img
-            src="https://pathao.com/logo.svg"
-            alt="Pathao"
-            class="h-7 w-auto object-contain shrink-0"
-          />
+          <div class="p-1.5 rounded-xl bg-white/95 shadow-md shrink-0">
+            <img src="https://pathao.com/logo.svg" alt="Pathao" class="h-5 w-auto object-contain" />
+          </div>
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">Customer Tracker</h1>
-            <p class="text-[11px] text-slate-400 truncate">Name, Number, Address & কে কেমন নেয়</p>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-purple-300 bg-clip-text text-transparent truncate">
+              Customer Tracker Pro
+            </h1>
+            <p class="text-[11px] text-slate-400 truncate">Smart Hold Detection & Bulk Auto-Add</p>
           </div>
         </div>
-        <button onclick="openAddModal()" class="shrink-0 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 transition shadow-lg shadow-cyan-500/20">
-          + Add Customer
-        </button>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openBulkModal()" class="px-3 py-2 text-xs font-bold rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/40 transition shadow-lg shadow-purple-500/10">
+            ⚡ Bulk Import
+          </button>
+          <button onclick="openAddModal()" class="px-3 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 transition neon-cyan">
+            + Add
+          </button>
+        </div>
       </div>
 
-      <!-- Stable Live Search Bar -->
+      <!-- Search Bar -->
       <div class="relative">
         <input
           id="searchInput"
           type="text"
-          placeholder="Live search: নাম, নাম্বার বা ঠিকানা লিখো..."
+          placeholder="Live search: নাম, নাম্বার, ঠিকানা বা স্ট্যাটাস লিখো..."
           oninput="renderCards()"
-          class="w-full px-4 py-2.5 pr-14 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition"
+          class="w-full px-4 py-2.5 pr-16 text-sm bg-slate-950/80 border border-white/10 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition"
         />
-        <span id="countBadge" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700">
+        <span id="countBadge" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
           0
         </span>
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-filter="ALL" onclick="setFilter('ALL')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
+        <button data-filter="ভালো / দ্রুত নেয়" onclick="setFilter('ভালো / দ্রুত নেয়')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
+        <button data-filter="নরমাল" onclick="setFilter('নরমাল')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
+        <button data-filter="ঘুরায় / দেরি করে" onclick="setFilter('ঘুরায় / দেরি করে')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
+        <button data-filter="রিটার্ন / সমস্যা" onclick="setFilter('রিটার্ন / সমস্যা')" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition"></button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-6">
+  <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+    <!-- Quick Stats -->
+    <div id="statsBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
     <!-- Customer Cards Grid -->
     <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
     <!-- Empty Message -->
-    <div id="emptyMsg" class="hidden py-16 text-center text-slate-400 text-sm bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl">
-      কোনো কাস্টমার পাওয়া যায়নি। <span class="text-cyan-400 font-semibold">+ Add Customer</span> বাটনে ক্লিক করে নতুন তথ্য যোগ করো।
+    <div id="emptyMsg" class="hidden py-16 text-center text-slate-400 text-sm glass border border-dashed border-white/15 rounded-2xl">
+      কোনো কাস্টমার পাওয়া যায়নি। <span class="text-purple-300 font-semibold">⚡ Bulk Import</span> বা <span class="text-cyan-400 font-semibold">+ Add</span> দিয়ে যোগ করো।
     </div>
   </main>
 
-  <!-- Customer Detail Popup Modal (Card Click) -->
-  <div id="detailModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-40" onclick="if(event.target === this) closeDetailModal()">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+  <!-- Bulk Import Modal -->
+  <div id="bulkModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if(event.target === this) closeBulkModal()">
+    <div class="glass border border-purple-400/30 rounded-2xl shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <span id="dTag" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2"></span>
-          <h2 id="dName" class="text-xl font-bold text-white"></h2>
+          <h2 class="text-lg font-extrabold text-white">⚡ Bulk Auto-Import</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Name, Mobile, Address পেস্ট করো — অটো আলাদা হবে। লেখায় <span class="text-amber-300 font-semibold">ON HOLD</span> থাকলে অটোমেটিক <span class="text-amber-300 font-semibold">ঘুরায় / দেরি করে</span> সেভ হবে।</p>
+        </div>
+        <button onclick="closeBulkModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <textarea
+        id="bulkInput"
+        rows="9"
+        placeholder="উদাহরণ:&#10;Nawaz&#10;01632477666&#10;সিলেট সদর থেকেই রিসিভ করবেন&#10;&#10;Ahmed Kamran Noor&#10;01330726940&#10;Sentar Point Kumarpara, Sylhet&#10;ON HOLD"
+        class="w-full px-3.5 py-3 text-xs sm:text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 font-mono"
+      ></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input id="bulkAutoHold" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded" />
+          <span>সবগুলোকে <strong class="text-amber-300">ON HOLD (ঘুরায়)</strong> হিসেবে মার্ক করো</span>
+        </label>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeBulkModal()" class="px-4 py-2 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl">Cancel</button>
+          <button type="button" onclick="processBulkImport()" class="px-5 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-purple-400 to-cyan-400 hover:from-purple-300 hover:to-cyan-300 rounded-xl transition">
+            Auto Save All
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Detail Popup Modal -->
+  <div id="detailModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-40" onclick="if(event.target === this) closeDetailModal()">
+    <div class="glass border border-white/15 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="dTag" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2"></span>
+          <h2 id="dName" class="text-xl font-extrabold text-white"></h2>
         </div>
         <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
       </div>
 
-      <div class="space-y-3 bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-sm">
+      <div class="space-y-3 bg-slate-950/75 border border-white/10 rounded-xl p-4 text-sm">
         <div>
           <div class="text-[11px] uppercase tracking-wider text-slate-400">Phone Number</div>
-          <a id="dPhone" href="#" class="text-cyan-400 font-semibold hover:underline"></a>
+          <a id="dPhone" href="#" class="text-cyan-400 font-bold hover:underline"></a>
         </div>
         <div>
           <div class="text-[11px] uppercase tracking-wider text-slate-400">Address / Area</div>
           <div id="dAddress" class="text-slate-200 mt-0.5"></div>
         </div>
         <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Notes (কেমন নেয়)</div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Status / Notes (কেমন নেয়)</div>
           <div id="dNotes" class="text-slate-300 mt-0.5 whitespace-pre-line"></div>
+        </div>
+        <div id="dHoldCountWrap" class="hidden pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+          <span class="text-amber-300 font-semibold">⚠️ Hold Count</span>
+          <span id="dHoldCount" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-bold"></span>
+        </div>
+      </div>
+
+      <!-- Quick Status Change Buttons -->
+      <div class="space-y-1.5">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Quick Status Change</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="quickStatus('ভালো / দ্রুত নেয়')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">✓ ভালো / দ্রুত নেয়</button>
+          <button onclick="quickStatus('নরমাল')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition">• নরমাল</button>
+          <button onclick="quickStatus('ঘুরায় / দেরি করে')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">⚠ ঘুরায় / ON HOLD</button>
+          <button onclick="quickStatus('রিটার্ন / সমস্যা')" class="py-1.5 px-2 text-[11px] font-bold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">✕ রিটার্ন / সমস্যা</button>
         </div>
       </div>
 
       <div class="flex items-center justify-between gap-2 pt-1">
-        <a id="dCallBtn" href="#" class="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+        <a id="dCallBtn" href="#" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
           Call Now
         </a>
         <div class="flex items-center gap-2">
-          <button id="dEditBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
-            Edit
-          </button>
-          <button id="dDeleteBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition">
-            Delete
-          </button>
+          <button id="dEditBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-white/10 transition">Edit</button>
+          <button id="dDeleteBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition">Delete</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Add / Edit Customer Modal -->
-  <div id="formModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if(event.target === this) closeFormModal()">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-md w-full p-6">
+  <div id="formModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if(event.target === this) closeFormModal()">
+    <div class="glass border border-white/15 rounded-2xl shadow-2xl max-w-md w-full p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 id="formTitle" class="text-lg font-bold text-white">Add Customer</h2>
+        <h2 id="formTitle" class="text-lg font-extrabold text-white">Add Customer</h2>
         <button onclick="closeFormModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
       </div>
-      <form id="customerForm" onsubmit="saveCustomer(event)" class="space-y-4">
+      <form id="customerForm" onsubmit="saveCustomer(event)" class="space-y-3.5">
         <input type="hidden" id="editId" />
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Customer Name</label>
-          <input type="text" id="fName" required placeholder="e.g. Sanjida" class="w-full px-3 py-2.5 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          <input type="text" id="fName" required placeholder="e.g. Nawaz" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Phone Number</label>
-          <input type="text" id="fPhone" required placeholder="e.g. 017XXXXXXXX" class="w-full px-3 py-2.5 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          <input type="text" id="fPhone" required placeholder="e.g. 016XXXXXXXX" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Address / Area</label>
-          <input type="text" id="fAddress" required placeholder="e.g. Kumarpara, Sylhet" class="w-full px-3 py-2.5 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
+          <input type="text" id="fAddress" required placeholder="e.g. Kumarpara, Sylhet" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">কেমন নেয় (Status / Behavior)</label>
-          <select id="fTag" class="w-full px-3 py-2.5 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-cyan-400">
+          <select id="fTag" class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400">
             <option value="ভালো / দ্রুত নেয়">ভালো / দ্রুত নেয় (Fast)</option>
             <option value="নরমাল">নরমাল (Normal)</option>
-            <option value="ঘুরায় / দেরি করে">ঘুরায় / দেরি করে (Slow)</option>
+            <option value="ঘুরায় / দেরি করে">ঘুরায় / দেরি করে (ON HOLD)</option>
             <option value="রিটার্ন / সমস্যা">রিটার্ন / সমস্যা (Risk)</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Notes (ঐচ্ছিক)</label>
-          <textarea id="fNotes" rows="2" placeholder="যেমন: কল দিলেই রিসিভ করে, বিকাশে পে করে..." class="w-full px-3 py-2.5 text-sm bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
+          <textarea id="fNotes" rows="2" placeholder="যেমন: কল দিলেই রিসিভ করে, ON HOLD ছিল..." class="w-full px-3 py-2.5 text-sm bg-slate-950/90 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-400"></textarea>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeFormModal()" class="px-4 py-2 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-xl">Cancel</button>
-          <button type="submit" class="px-5 py-2 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-xl">Save</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-xl">Save</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Custom Confirm Delete Modal -->
-  <div id="confirmModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-xs w-full p-5 space-y-4">
+  <!-- Confirm Delete Modal -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="glass border border-white/15 rounded-2xl shadow-2xl max-w-xs w-full p-5 space-y-4">
       <div>
         <h3 class="text-base font-bold text-white">Delete Customer?</h3>
         <p id="confirmMsg" class="text-xs text-slate-400 mt-1"></p>
       </div>
       <div class="flex justify-end gap-2">
         <button onclick="closeConfirm()" class="px-4 py-2 text-xs font-semibold text-slate-300 bg-slate-800 rounded-xl">Cancel</button>
-        <button id="confirmYesBtn" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-xl">Yes, Delete</button>
+        <button id="confirmYesBtn" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl">Yes, Delete</button>
       </div>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <footer class="text-center text-[11px] text-slate-500 py-6">
+  <footer class="text-center text-[11px] text-slate-500 py-5 border-t border-white/5">
     © Tanvir Sheikh
   </footer>
 
   <script>
-    const STORAGE_KEY = 'simple_customer_cards_v1';
+    const STORAGE_KEY = 'tanvir_customer_tracker_v2';
 
     const defaultCustomers = [
-      { id: 1, name: 'Sanjida', phone: '01730787096', address: 'Sylhet Kumarpara', tag: 'ভালো / দ্রুত নেয়', notes: 'কল দিলেই দ্রুত রিসিভ করে।' },
-      { id: 2, name: 'Rafiqul Islam', phone: '01675000404', address: 'Ambarkhana, Sylhet', tag: 'রিটার্ন / সমস্যা', notes: 'পার্সেল নিতে চায় না, ঘুরায়।' }
+      { id: 1, name: 'Nawaz', phone: '01632477666', address: 'সিলেট সদর থেকেই রিসিভ করবেন', tag: 'নরমাল', notes: 'নতুন অর্ডার', holdCount: 0 },
+      { id: 2, name: 'Ahmed Kamran Noor', phone: '01330726940', address: 'Sentar Point Kumarpara, Sylhet Sadar, Sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল — ঘুরায় / দেরি করে', holdCount: 1 },
+      { id: 3, name: 'Mahbub Ahmed', phone: '01762917317', address: 'Charadigirpar, showdagor tula. jame mosjid, Bangladesh', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল (একাধিক পার্সেল)', holdCount: 2 },
+      { id: 4, name: 'Forhad', phone: '01878630050', address: 'kumarpara manekferi road সিলেট সদর থানা,sylhet,Sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
+      { id: 5, name: 'জিহাদ', phone: '01759570919', address: 'Sawdagortula,sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
+      { id: 6, name: 'মোহাম্মদ বিপ্লব', phone: '01741987295', address: 'সিলেট ঝর্ণার পার সুন্নাতুল্লাহ,', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
+      { id: 7, name: 'joli begum', phone: '01758152867', address: 'shylhet, kumar para ,sodagor tula , thana kotuliya thana shylhet town', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 },
+      { id: 8, name: 'Kamrul Jaman', phone: '01886671569', address: '৩৩ নং বাসা সওদাগর টূলা সিলেট সিলেট জেলা, Sylhet Sadar, Sylhet', tag: 'ঘুরায় / দেরি করে', notes: 'ON HOLD ছিল', holdCount: 1 }
     ];
 
     let customers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultCustomers;
+    let activeFilter = 'ALL';
+    let activeDetailId = null;
     let pendingDeleteId = null;
 
     function persist() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
     }
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function normalizePhone(p) {
+      return String(p || '').replace(/\D/g, '');
+    }
+
     function showToast(msg, type = 'success') {
       const colors = {
         success: 'bg-emerald-500 text-slate-950',
         error: 'bg-rose-500 text-white',
-        info: 'bg-slate-800 text-white border border-slate-700'
+        warning: 'bg-amber-400 text-slate-950',
+        info: 'bg-slate-800 text-white border border-white/15'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold transition-opacity duration-300 ${colors[type] || colors.info}`;
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
       el.textContent = msg;
       document.getElementById('toastContainer').appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2200);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; setTimeout(() => el.remove(), 300); }, 2500);
     }
 
-    function getTagStyle(tag) {
-      if (tag === 'ভালো / দ্রুত নেয়') return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-      if (tag === 'ঘুরায় / দেরি করে') return 'bg-amber-500/15 text-amber-300 border border-amber-500/30';
-      if (tag === 'রিটার্ন / সমস্যা') return 'bg-rose-500/15 text-rose-300 border border-rose-500/30';
-      return 'bg-sky-500/15 text-sky-300 border border-sky-500/30';
+    function getTagMeta(tag) {
+      if (tag === 'ভালো / দ্রুত নেয়') return {
+        badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35',
+        card: 'border-emerald-500/20 hover:border-emerald-400/60',
+        bar: 'from-emerald-400 to-cyan-400'
+      };
+      if (tag === 'ঘুরায় / দেরি করে') return {
+        badge: 'bg-amber-500/20 text-amber-300 border border-amber-400/45',
+        card: 'border-amber-500/35 hover:border-amber-400/80 neon-amber',
+        bar: 'from-amber-400 to-orange-500'
+      };
+      if (tag === 'রিটার্ন / সমস্যা') return {
+        badge: 'bg-rose-500/20 text-rose-300 border border-rose-400/45',
+        card: 'border-rose-500/35 hover:border-rose-400/80 neon-rose',
+        bar: 'from-rose-500 to-pink-500'
+      };
+      return {
+        badge: 'bg-sky-500/15 text-sky-300 border border-sky-400/35',
+        card: 'border-white/10 hover:border-cyan-400/60',
+        bar: 'from-cyan-400 to-blue-500'
+      };
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      renderCards();
+    }
+
+    function renderStatsAndFilters() {
+      const counts = {
+        ALL: customers.length,
+        'ভালো / দ্রুত নেয়': customers.filter(c => c.tag === 'ভালো / দ্রুত নেয়').length,
+        'নরমাল': customers.filter(c => c.tag === 'নরমাল').length,
+        'ঘুরায় / দেরি করে': customers.filter(c => c.tag === 'ঘুরায় / দেরি করে').length,
+        'রিটার্ন / সমস্যা': customers.filter(c => c.tag === 'রিটার্ন / সমস্যা').length
+      };
+
+      const labels = {
+        ALL: `সব (${counts.ALL})`,
+        'ভালো / দ্রুত নেয়': `ভালো (${counts['ভালো / দ্রুত নেয়']})`,
+        'নরমাল': `নরমাল (${counts['নরমাল']})`,
+        'ঘুরায় / দেরি করে': `⚠ ঘুরায়/HOLD (${counts['ঘুরায় / দেরি করে']})`,
+        'রিটার্ন / সমস্যা': `রিটার্ন (${counts['রিটার্ন / সমস্যা']})`
+      };
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const key = btn.dataset.filter;
+        btn.textContent = labels[key];
+        const isActive = activeFilter === key;
+        btn.className = `filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+          isActive
+            ? 'bg-cyan-400 text-slate-950 border-cyan-300 shadow-lg shadow-cyan-500/20'
+            : 'bg-slate-900/70 text-slate-300 border-white/10 hover:border-white/25'
+        }`;
+      });
+
+      document.getElementById('statsBar').innerHTML = `
+        <div class="glass border border-white/10 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">মোট কাস্টমার</div>
+          <div class="text-xl font-extrabold text-white mt-0.5">${counts.ALL}</div>
+        </div>
+        <div class="glass border border-emerald-500/25 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">ভালো / দ্রুত</div>
+          <div class="text-xl font-extrabold text-emerald-300 mt-0.5">${counts['ভালো / দ্রুত নেয়']}</div>
+        </div>
+        <div class="glass border border-amber-500/35 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">ঘুরায় / ON HOLD</div>
+          <div class="text-xl font-extrabold text-amber-300 mt-0.5">${counts['ঘুরায় / দেরি করে']}</div>
+        </div>
+        <div class="glass border border-rose-500/30 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-rose-300 font-semibold">রিটার্ন / সমস্যা</div>
+          <div class="text-xl font-extrabold text-rose-300 mt-0.5">${counts['রিটার্ন / সমস্যা']}</div>
+        </div>
+      `;
     }
 
     function renderCards() {
+      renderStatsAndFilters();
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      const filtered = customers.filter(c =>
-        !q ||
-        c.name.toLowerCase().includes(q) ||
-        c.phone.toLowerCase().includes(q) ||
-        c.address.toLowerCase().includes(q) ||
-        (c.tag && c.tag.toLowerCase().includes(q)) ||
-        (c.notes && c.notes.toLowerCase().includes(q))
-      );
+      const filtered = customers.filter(c => {
+        const matchFilter = activeFilter === 'ALL' || c.tag === activeFilter;
+        const matchSearch = !q ||
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.phone || '').toLowerCase().includes(q) ||
+          (c.address || '').toLowerCase().includes(q) ||
+          (c.tag || '').toLowerCase().includes(q) ||
+          (c.notes || '').toLowerCase().includes(q);
+        return matchFilter && matchSearch;
+      });
 
       document.getElementById('countBadge').textContent = filtered.length;
       document.getElementById('emptyMsg').classList.toggle('hidden', filtered.length > 0);
 
-      document.getElementById('cardsGrid').innerHTML = filtered.map(c => `
-        <div onclick="openDetailModal(${c.id})"
-          class="cursor-pointer bg-slate-900 border border-slate-800 hover:border-cyan-400/70 hover:bg-slate-800/80 rounded-2xl p-4 transition shadow-md group flex flex-col justify-between h-full">
-          <div class="space-y-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <h3 class="font-bold text-white text-base group-hover:text-cyan-300 transition break-words">${c.name}</h3>
-              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${getTagStyle(c.tag)}">${c.tag}</span>
+      document.getElementById('cardsGrid').innerHTML = filtered.map(c => {
+        const meta = getTagMeta(c.tag);
+        const holdBadge = (c.holdCount && c.holdCount > 0)
+          ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-amber-400 text-slate-950">HOLD ×${c.holdCount}</span>`
+          : '';
+        return `
+          <div onclick="openDetailModal(${c.id})"
+            class="cursor-pointer relative overflow-hidden glass border ${meta.card} rounded-2xl p-4 transition duration-200 hover:-translate-y-0.5 group flex flex-col justify-between h-full">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${meta.bar} opacity-80"></div>
+            <div class="space-y-1.5 pt-1">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-extrabold text-white text-base group-hover:text-cyan-300 transition break-words">${escapeHtml(c.name)}</h3>
+                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badge}">${escapeHtml(c.tag)}</span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="text-xs font-bold text-cyan-400 tracking-wide">${escapeHtml(c.phone)}</p>
+                ${holdBadge}
+              </div>
+              <p class="text-xs text-slate-300 break-words leading-relaxed">${escapeHtml(c.address)}</p>
             </div>
-            <p class="text-xs font-medium text-cyan-400 break-all">${c.phone}</p>
-            <p class="text-xs text-slate-300 break-words">${c.address}</p>
+            <p class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-white/10 break-words">${escapeHtml(c.notes || 'কোনো নোট নেই')}</p>
           </div>
-          <p class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-800/80 break-words">${c.notes || 'কোনো নোট নেই'}</p>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function openDetailModal(id) {
       const c = customers.find(x => x.id === id);
       if (!c) return;
+      activeDetailId = id;
+      const meta = getTagMeta(c.tag);
       document.getElementById('dName').textContent = c.name;
       const dTag = document.getElementById('dTag');
       dTag.textContent = c.tag;
-      dTag.className = `inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2 ${getTagStyle(c.tag)}`;
+      dTag.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2 ${meta.badge}`;
       const dPhone = document.getElementById('dPhone');
       dPhone.textContent = c.phone;
       dPhone.href = `tel:${c.phone}`;
       document.getElementById('dCallBtn').href = `tel:${c.phone}`;
       document.getElementById('dAddress').textContent = c.address;
       document.getElementById('dNotes').textContent = c.notes || 'কোনো নোট দেওয়া হয়নি।';
+
+      const wrap = document.getElementById('dHoldCountWrap');
+      if (c.holdCount && c.holdCount > 0) {
+        wrap.classList.remove('hidden');
+        document.getElementById('dHoldCount').textContent = `${c.holdCount} বার`;
+      } else {
+        wrap.classList.add('hidden');
+      }
 
       document.getElementById('dEditBtn').onclick = () => { closeDetailModal(); openEditModal(c.id); };
       document.getElementById('dDeleteBtn').onclick = () => { closeDetailModal(); requestDelete(c.id); };
@@ -251,9 +441,106 @@
       m.classList.remove('hidden'); m.classList.add('flex');
     }
 
+    function quickStatus(newTag) {
+      const c = customers.find(x => x.id === activeDetailId);
+      if (!c) return;
+      c.tag = newTag;
+      if (newTag === 'ঘুরায় / দেরি করে') {
+        c.holdCount = (c.holdCount || 0) + 1;
+      }
+      persist();
+      renderCards();
+      openDetailModal(c.id);
+      showToast(`স্ট্যাটাস "${newTag}" আপডেট হয়েছে!`, newTag === 'ঘুরায় / দেরি করে' ? 'warning' : 'success');
+    }
+
     function closeDetailModal() {
       const m = document.getElementById('detailModal');
       m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function openBulkModal() {
+      document.getElementById('bulkInput').value = '';
+      const m = document.getElementById('bulkModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeBulkModal() {
+      const m = document.getElementById('bulkModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function processBulkImport() {
+      const raw = document.getElementById('bulkInput').value.trim();
+      const forceHold = document.getElementById('bulkAutoHold').checked;
+      if (!raw) {
+        showToast('আগে টেক্সট পেস্ট করো!', 'error');
+        return;
+      }
+
+      const blocks = raw.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
+      let added = 0;
+      let updated = 0;
+
+      blocks.forEach(block => {
+        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return;
+
+        const blockUpper = block.toUpperCase();
+        const isHold = forceHold || blockUpper.includes('ON HOLD') || blockUpper.includes('HOLD') || block.includes('ঘুরায়');
+
+        const phoneLineIdx = lines.findIndex(l => /01[3-9]\d{8}/.test(l.replace(/\D/g, '')));
+        let name = '';
+        let phone = '';
+        let address = '';
+
+        if (phoneLineIdx !== -1) {
+          const match = lines[phoneLineIdx].replace(/[-\s]/g, '').match(/01[3-9]\d{8}/);
+          phone = match ? match[0] : lines[phoneLineIdx];
+          name = lines[0].replace(/^\d+\.\s*/, '').trim();
+          address = lines.slice(phoneLineIdx + 1)
+            .filter(l => !/^on\s*hold$/i.test(l))
+            .join(', ')
+            .trim() || 'ঠিকানা দেওয়া হয়নি';
+        } else {
+          name = lines[0].replace(/^\d+\.\s*/, '').trim();
+          phone = lines[1];
+          address = lines.slice(2).join(', ').trim() || 'ঠিকানা দেওয়া হয়নি';
+        }
+
+        const normPhone = normalizePhone(phone);
+        const existing = customers.find(c => normalizePhone(c.phone) === normPhone && normPhone.length >= 10);
+
+        if (existing) {
+          if (isHold) {
+            existing.tag = 'ঘুরায় / দেরি করে';
+            existing.holdCount = (existing.holdCount || 0) + 1;
+            existing.notes = existing.notes?.includes('ON HOLD')
+              ? existing.notes
+              : `${existing.notes ? existing.notes + ' | ' : ''}ON HOLD ছিল (ঘুরায়)`;
+          }
+          if (!existing.address || existing.address === 'ঠিকানা দেওয়া হয়নি') {
+            existing.address = address;
+          }
+          updated++;
+        } else {
+          customers.unshift({
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            name: name || 'Unknown',
+            phone,
+            address,
+            tag: isHold ? 'ঘুরায় / দেরি করে' : 'নরমাল',
+            notes: isHold ? 'ON HOLD — Bulk import থেকে চিহ্নিত' : 'Bulk import থেকে যোগ করা হয়েছে',
+            holdCount: isHold ? 1 : 0
+          });
+          added++;
+        }
+      });
+
+      persist();
+      closeBulkModal();
+      renderCards();
+      showToast(`${added} জন নতুন যোগ ও ${updated} জন আপডেট হয়েছে!`, 'success');
     }
 
     function openAddModal() {
@@ -286,14 +573,19 @@
     function saveCustomer(e) {
       e.preventDefault();
       const editId = document.getElementById('editId').value;
+      const tag = document.getElementById('fTag').value;
+      const existing = editId ? customers.find(x => x.id === Number(editId)) : null;
+
       const entry = {
         id: editId ? Number(editId) : Date.now(),
         name: document.getElementById('fName').value.trim(),
         phone: document.getElementById('fPhone').value.trim(),
         address: document.getElementById('fAddress').value.trim(),
-        tag: document.getElementById('fTag').value,
-        notes: document.getElementById('fNotes').value.trim()
+        tag,
+        notes: document.getElementById('fNotes').value.trim(),
+        holdCount: existing ? (existing.holdCount || 0) : (tag === 'ঘুরায় / দেরি করে' ? 1 : 0)
       };
+
       customers = editId ? customers.map(x => x.id === Number(editId) ? entry : x) : [entry, ...customers];
       persist();
       closeFormModal();
